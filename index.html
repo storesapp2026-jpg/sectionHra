@@ -128,6 +128,20 @@ p.view-sub{font-size:13px; color:var(--coffee-500); margin-bottom:20px;}
 #skTable td.n, #skTable th.n{text-align:right; white-space:nowrap;}
 @media(max-width:560px){#skCards{grid-template-columns:1fr;} .sk-big{font-size:22px;}}
 
+/* MANAGER DASHBOARD (29 Nov 2026): staff-wise Own/Team/Cover/Total table + Target Risk view - same coffee + maroon theme */
+.mg-card{margin-bottom:16px;}
+.mg-card h3{margin-bottom:10px;font-size:14px;color:var(--coffee-700);}
+#mgSplitTable td.n,#mgSplitTable th.n,#mgRiskTable td.n,#mgRiskTable th.n,#mgDetailTable td.n,#mgDetailTable th.n{text-align:right;white-space:nowrap;}
+#mgSplitTable td small,#mgRiskTable td small{display:block;color:var(--coffee-500);font-size:11px;}
+#mgSplitTable tbody tr.mg-click{cursor:pointer;} #mgSplitTable tbody tr.mg-click:hover td{background:var(--cream-100);}
+#mgSplitTable tr.sk-sum td,#mgRiskTable tr.sk-sum td,#mgDetailTable tr.sk-sum td{background:var(--cream-100);font-weight:700;border-top:1px solid var(--coffee-300);}
+#mgSplitTable tr.sk-sum.grand td,#mgDetailTable tr.sk-sum.grand td{background:var(--coffee-700);color:#fff;}
+.mg-risk{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;}
+.mg-risk.RED{background:#F0D6DA;color:#8B2635;} .mg-risk.AMBER{background:#FCEBC9;color:#8a5a00;} .mg-risk.GREEN{background:#DDEBDD;color:#2e6b34;} .mg-risk.DONE{background:#EADBC8;color:var(--coffee-900);}
+.mg-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;}
+.mg-bar{position:relative;height:8px;min-width:70px;background:#eadfd3;border-radius:6px;overflow:hidden;} .mg-bar i{display:block;height:100%;background:var(--coffee-700);} .mg-bar b{position:absolute;top:-1px;bottom:-1px;width:2px;background:#8B2635;}
+@media(max-width:560px){.mg-chips .mg-risk{font-size:10px;}}
+
 /* Team Responsibility banner (Dashboard) - Plan / Check / Do / Improve / Achieve */
 .team-strip-card{background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 18px; margin-bottom:18px;}
 .team-strip-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;}
@@ -452,6 +466,19 @@ main.content{
     </div>
   </div>
 
+  <!-- MANAGER DASHBOARD (29 Nov 2026): one staff member's full Own / Team / Cover breakdown (same data as that staff's own Staff Dashboard) -->
+  <div id="mgStaffModal" class="modal-overlay" style="display:none">
+    <div class="modal-box" style="max-width:980px">
+      <h3 id="mgDetailTitle"></h3>
+      <p id="mgDetailSub" style="font-size:13px;color:var(--coffee-700);margin-bottom:10px"></p>
+      <div class="grid grid-4" id="mgDetailCards" style="margin-bottom:12px"></div>
+      <div class="table-wrap" style="max-height:340px;overflow:auto"><table id="mgDetailTable"><thead></thead><tbody></tbody></table></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px">
+        <button class="btn btn-outline" onclick="closeMgStaff()" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- EDIT TRAINING RECORD (audit fix, Sep 2026): wires the existing backend
        api.updateTrainingRecord action - which already supported editing
        Trainer/Mode/Attendance/Completion Status/Assessment Score/Certificate
@@ -627,6 +654,43 @@ main.content{
         <div class="grid grid-2" id="dashPctCharts">
           <div class="card"><h3 style="margin-bottom:10px;font-size:14px;color:var(--coffee-700)" data-i18n="kpiPctByStaff">KPI % by Staff (Own Responsibility)</h3><canvas id="chartStaffPct"></canvas></div>
           <div class="card"><h3 style="margin-bottom:10px;font-size:14px;color:var(--coffee-700)" data-i18n="kpiPctByActivity">Achievement % by KRA</h3><canvas id="chartActivityPct"></canvas></div>
+        </div>
+
+        <!-- MANAGER DASHBOARD (29 Nov 2026): Manager / HR only. Existing cards and charts above are unchanged. -->
+        <div id="mgrKpiPanel" style="display:none">
+          <div class="card mg-card">
+            <h3 data-i18n="mgSplitTitle">Staff-wise KPI: Own · Team · Cover · Total</h3>
+            <div class="form-row">
+              <div><label for="mgPeriod" data-i18n="skPeriod">Period</label>
+                <select id="mgPeriod" onchange="onMgPeriodChange()">
+                  <option value="cur" data-i18n="skCurMonth">Current Month</option>
+                  <option value="prev" data-i18n="skPrevMonth">Previous Month</option>
+                  <option value="month" data-i18n="skSelMonth">Selected Month</option>
+                  <option value="custom" data-i18n="skCustom">Custom Date Range</option>
+                </select></div>
+              <div id="mgMonthWrap" style="display:none"><label for="mgMonth" data-i18n="month">Month</label><input type="month" id="mgMonth" onchange="loadMgSplit()"></div>
+              <div id="mgFromWrap" style="display:none"><label for="mgFrom" data-i18n="from">From</label><input type="date" id="mgFrom" onchange="loadMgSplit()"></div>
+              <div id="mgToWrap" style="display:none"><label for="mgTo" data-i18n="to">To</label><input type="date" id="mgTo" onchange="loadMgSplit()"></div>
+            </div>
+            <div class="sk-period" id="mgSplitLine"></div>
+            <div class="table-wrap"><table id="mgSplitTable"><thead></thead><tbody></tbody></table></div>
+            <div class="sk-note" id="mgSplitNote"></div>
+          </div>
+          <div class="card mg-card">
+            <h3 data-i18n="mgRiskTitle">Target Risk View</h3>
+            <div class="form-row">
+              <div><label for="mgRiskMonth" data-i18n="month">Month</label><input type="month" id="mgRiskMonth" onchange="loadMgRisk()"></div>
+              <div><label for="mgRiskFilter" data-i18n="mgRiskShow">Show</label>
+                <select id="mgRiskFilter" onchange="renderMgRisk()">
+                  <option value="all" data-i18n="mgRiskAll">All workflows</option>
+                  <option value="risk" data-i18n="mgRiskOnly">At risk only (Red + Amber)</option>
+                </select></div>
+            </div>
+            <div class="sk-period" id="mgRiskLine"></div>
+            <div class="mg-chips" id="mgRiskChips"></div>
+            <div class="table-wrap"><table id="mgRiskTable"><thead></thead><tbody></tbody></table></div>
+            <div class="sk-note" id="mgRiskNote"></div>
+          </div>
         </div>
       </section>
 
@@ -1556,6 +1620,39 @@ const I18N = {
   skTotTeam: { en: "Team Contribution Total", ta: "Team பங்களிப்பு மொத்தம்" },
   skTotCover: { en: "Cover Total", ta: "Cover மொத்தம்" },
   skTotStores: { en: "Total Stores KPI", ta: "மொத்த Stores KPI" },
+  mgSplitTitle: { en: "Staff-wise KPI: Own · Team · Cover · Total", ta: "Staff வாரியான KPI: சொந்த · Team · Cover · மொத்தம்" },
+  mgRiskTitle: { en: "Target Risk View", ta: "Target ஆபத்து பார்வை" },
+  mgColStaff: { en: "Staff", ta: "Staff" },
+  mgOwn: { en: "Own", ta: "சொந்தம்" },
+  mgTeam: { en: "Team", ta: "Team" },
+  mgCover: { en: "Cover", ta: "Cover" },
+  mgTotal: { en: "Total", ta: "மொத்தம்" },
+  mgMax: { en: "Max", ta: "அதிகபட்சம்" },
+  mgRating: { en: "Rating", ta: "தரம்" },
+  mgPct: { en: "%", ta: "%" },
+  mgView: { en: "View", ta: "பார்" },
+  mgQty: { en: "qty", ta: "அளவு" },
+  mgNoStaff: { en: "No staff found.", ta: "Staff இல்லை." },
+  mgSplitNote: { en: "Same figures as each staff member's own Dashboard. Total % = (Own + Team + Cover marks) / Own Weightage (Max). Cover marks never raise the maximum. Click a row for the full breakdown.", ta: "ஒவ்வொரு Staff-ன் சொந்த Dashboard-ல் உள்ள அதே எண்கள். மொத்த % = (சொந்த + Team + Cover மதிப்பெண்) / சொந்த Weightage (அதிகபட்சம்). Cover அதிகபட்சத்தை உயர்த்தாது. முழு விவரத்திற்கு வரியை click செய்யவும்." },
+  mgRiskShow: { en: "Show", ta: "காட்டு" },
+  mgRiskAll: { en: "All workflows", ta: "அனைத்து Workflows" },
+  mgRiskOnly: { en: "At risk only (Red + Amber)", ta: "ஆபத்தில் உள்ளவை மட்டும் (சிவப்பு + மஞ்சள்)" },
+  mgColResp: { en: "Responsible", ta: "பொறுப்பாளர்" },
+  mgColWf: { en: "Workflow", ta: "Workflow" },
+  mgPending: { en: "Pending approval", ta: "ஒப்புதல் நிலுவை" },
+  mgProgress: { en: "Progress", ta: "முன்னேற்றம்" },
+  mgExpected: { en: "Expected %", ta: "எதிர்பார்ப்பு %" },
+  mgPerDay: { en: "Needed / day", ta: "நாளொன்றுக்குத் தேவை" },
+  mgRiskCol: { en: "Risk", ta: "ஆபத்து" },
+  mgRED: { en: "RED", ta: "சிவப்பு" },
+  mgAMBER: { en: "AMBER", ta: "மஞ்சள்" },
+  mgGREEN: { en: "GREEN", ta: "பச்சை" },
+  mgDONE: { en: "DONE", ta: "முடிந்தது" },
+  mgNotSet: { en: "Target not set", ta: "Target அமைக்கவில்லை" },
+  mgWorkDays: { en: "working days", ta: "வேலை நாட்கள்" },
+  mgDayLeft: { en: "left", ta: "மீதம்" },
+  mgNoRisk: { en: "No workflows to show for this month.", ta: "இந்த மாதத்திற்கு காட்ட Workflows இல்லை." },
+  mgRiskNote: { en: "Expected % = working days elapsed / working days in the month (Sundays and company holidays excluded). Red = behind expected by 25+ points, Amber = 10+ points. Approved quantity only; pending quantity is shown separately. Display only - it does not change any KPI score.", ta: "எதிர்பார்ப்பு % = கடந்த வேலை நாட்கள் / மாதத்தின் மொத்த வேலை நாட்கள் (ஞாயிறு, விடுமுறை நீங்கலாக). சிவப்பு = எதிர்பார்ப்பை விட 25+ புள்ளிகள் பின்தங்கல், மஞ்சள் = 10+ புள்ளிகள். அங்கீகரிக்கப்பட்ட அளவு மட்டும்; நிலுவை தனியாகக் காட்டப்படும். காட்சி மட்டும் - KPI மதிப்பெண்ணை மாற்றாது." },
   skNoRows: { en: "No KPI data for this period.", ta: "இந்தக் காலத்திற்கு KPI தரவு இல்லை." },
   skTableNote: { en: "† Work on a workflow you are not responsible for, counted as Own before 1 Dec 2026. Italic rows are cap adjustments so the table always adds up to the cards.", ta: "† நீங்கள் பொறுப்பாளர் அல்லாத Workflow வேலை; 1 டிச 2026-க்கு முன் Own-ல் கணக்கிடப்படும். சாய்வு வரிசைகள் அட்டைகளுடன் கூட்டுத்தொகை பொருந்த செய்யும் சரிசெய்தல்." },
   teamResp: { en: "🏆 Team Responsibility", ta: "🏆 குழு பொறுப்பு" },
@@ -3186,6 +3283,7 @@ async function loadDashboard() {
   // STAFF KPI DASHBOARD (28 Nov 2026): the Staff role gets the Own / Team / Cover / Total panel; Manager / HR keep the original dashboard unchanged.
   if (SESSION && SESSION.role === 'Staff') { showStaffKpiPanel(true); return loadStaffKpiDashboard(); }
   showStaffKpiPanel(false);
+  loadManagerPanels(); // Manager / HR: staff-wise KPI split + Target Risk (29 Nov 2026); runs alongside the existing dashboard, never blocks it
   const sel = document.getElementById('dashRangeSelect');
   if (sel) sel.value = DASHBOARD_RANGE_MODE; // keep the dropdown in sync if Dashboard was re-entered via nav
   const monthWrap = document.getElementById('dashMonthWrap');
@@ -3292,6 +3390,160 @@ function renderDashboard(d) {
 }
 
 /* ============================================================
+   MANAGER DASHBOARD (29 Nov 2026) - Manager / HR only, read-only
+   1) Staff-wise Own / Team / Cover / Total table (server action getManagerKpiSplit - same engines as the Staff Dashboard)
+   2) Target Risk view (server action getTargetRiskView - Progress % vs Expected % for the month)
+   All figures come from the server; nothing is calculated here except layout. A failure here never affects the existing dashboard.
+   ============================================================ */
+let _mgSeq = 0, _mgRiskSeq = 0, _mgRiskLast = null, _mgSplitLast = null, _mgDetailSeq = 0;
+function mgRange() {
+  const mode = document.getElementById('mgPeriod').value;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let f, t;
+  if (mode === 'prev') { f = new Date(now.getFullYear(), now.getMonth() - 1, 1); t = new Date(now.getFullYear(), now.getMonth(), 0); }
+  else if (mode === 'month') { const mv = document.getElementById('mgMonth').value || currentMonthInputValue(); const y = Number(mv.slice(0, 4)), m = Number(mv.slice(5, 7)); f = new Date(y, m - 1, 1); t = new Date(y, m, 0); }
+  else if (mode === 'custom') { f = skParseDate(document.getElementById('mgFrom').value); t = skParseDate(document.getElementById('mgTo').value); if (!f || !t) return null; }
+  else { f = new Date(now.getFullYear(), now.getMonth(), 1); t = today; }
+  if (t > today) t = today;
+  if (f > t) return { error: 'From Date must be before or equal to To Date' };
+  if ((t - f) / 86400000 > 366) return { error: 'Please select at most 12 months' };
+  return { from: localDateStr(f), to: localDateStr(t) };
+}
+function onMgPeriodChange() {
+  const mode = document.getElementById('mgPeriod').value;
+  const vis = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+  vis('mgMonthWrap', mode === 'month'); vis('mgFromWrap', mode === 'custom'); vis('mgToWrap', mode === 'custom');
+  const mi = document.getElementById('mgMonth'); if (mode === 'month' && mi && !mi.value) mi.value = currentMonthInputValue();
+  if (mode === 'custom') {
+    const fi = document.getElementById('mgFrom'), ti = document.getElementById('mgTo'), now = new Date();
+    if (!fi.value) fi.value = localDateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+    if (!ti.value) ti.value = localDateStr(now);
+  }
+  loadMgSplit();
+}
+function loadManagerPanels() {
+  if (!SESSION || SESSION.role === 'Staff') return;
+  const ri = document.getElementById('mgRiskMonth'); if (ri && !ri.value) ri.value = currentMonthInputValue();
+  loadMgSplit(); loadMgRisk();
+}
+async function loadMgSplit() {
+  if (!SESSION || SESSION.role === 'Staff' || !document.getElementById('mgPeriod')) return;
+  const r = mgRange();
+  if (!r) return;
+  if (r.error) { toast(r.error); return; }
+  const seq = ++_mgSeq, line = document.getElementById('mgSplitLine');
+  line.textContent = T('skLoading');
+  let d;
+  try { d = await callApi('getManagerKpiSplit', { from: r.from, to: r.to }); }
+  catch (e) { if (seq === _mgSeq) line.textContent = e.message; return; }
+  if (!SESSION || seq !== _mgSeq) return;
+  _mgSplitLast = d; renderMgSplit(d);
+}
+function mgPctCell(v) { return v === null || v === undefined ? '<span style="opacity:.6">' + escapeHtml(T('repNotSet')) + '</span>' : skN(v) + '%'; }
+function renderMgSplit(d) {
+  const e = escapeHtml;
+  document.getElementById('mgSplitLine').textContent = `${skFmtDate(d.from)} → ${skFmtDate(d.to)} · ${d.staffCount} ${T('mgColStaff')}`;
+  const heads = [['skColNo', ''], ['mgColStaff', ''], ['mgOwn', 'n'], ['mgPct', 'n'], ['mgTeam', 'n'], ['mgPct', 'n'], ['mgCover', 'n'], ['mgTotal', 'n'], ['mgMax', 'n'], ['mgPct', 'n'], ['mgRating', ''], ['', '']];
+  document.querySelector('#mgSplitTable thead').innerHTML = '<tr>' + heads.map(h => `<th class="${h[1]}">${h[0] ? T(h[0]) : ''}</th>`).join('') + '</tr>';
+  let html = '', n = 0;
+  (d.rows || []).forEach(r => {
+    n++;
+    html += `<tr class="mg-click" data-staff="${e(r.staffId)}" onclick="mgOpenStaff(this.dataset.staff)"><td>${n}</td><td>${e(r.name)}<small>${e(r.designation)}</small></td>`
+      + `<td class="n">${skN(r.ownEarned)} / ${skN(r.ownMax)}</td><td class="n">${mgPctCell(r.ownPct)}</td>`
+      + `<td class="n">${skN(r.teamEarned)} / ${skN(r.teamMax)}</td><td class="n">${mgPctCell(r.teamPct)}</td>`
+      + `<td class="n">${skN(r.coverEarned)}<small>${skN(r.coverQty)} ${T('mgQty')}</small></td>`
+      + `<td class="n"><b>${skN(r.totalEarned)}</b></td><td class="n">${skN(r.totalMax)}</td><td class="n"><b>${mgPctCell(r.totalPct)}</b></td>`
+      + `<td><span class="badge ${safeStatusClass(r.rating)}">${e(r.rating)}</span></td><td><button class="btn btn-outline" style="padding:2px 10px;font-size:12px" type="button">${T('mgView')}</button></td></tr>`;
+  });
+  if (!n) html = `<tr><td colspan="12" class="empty">${T('mgNoStaff')}</td></tr>`;
+  else {
+    const t = d.totals;
+    html += `<tr class="sk-sum grand"><td colspan="2">${T('skTotStores')}</td><td class="n">${skN(t.ownEarned)} / ${skN(t.ownMax)}</td><td class="n">${mgPctCell(t.ownPct)}</td>`
+      + `<td class="n">${skN(t.teamEarned)} / ${skN(t.teamMax)}</td><td class="n">${mgPctCell(t.teamPct)}</td><td class="n">${skN(t.coverEarned)}<small>${skN(t.coverQty)} ${T('mgQty')}</small></td>`
+      + `<td class="n">${skN(t.totalEarned)}</td><td class="n">${skN(t.totalMax)}</td><td class="n">${mgPctCell(t.totalPct)}</td><td></td><td></td></tr>`;
+  }
+  document.querySelector('#mgSplitTable tbody').innerHTML = html;
+  document.getElementById('mgSplitNote').textContent = T('mgSplitNote');
+}
+async function mgOpenStaff(staffId) {
+  const r = mgRange(); if (!r || r.error) return;
+  const modal = document.getElementById('mgStaffModal'), seq = ++_mgDetailSeq;
+  document.getElementById('mgDetailTitle').textContent = T('skLoading');
+  document.getElementById('mgDetailSub').textContent = '';
+  document.getElementById('mgDetailCards').innerHTML = '';
+  document.querySelector('#mgDetailTable thead').innerHTML = ''; document.querySelector('#mgDetailTable tbody').innerHTML = '';
+  modal.style.display = 'flex';
+  let d;
+  try { d = await callApi('getStaffKpiDashboard', { from: r.from, to: r.to, staffId: staffId }); }
+  catch (err) { if (seq === _mgDetailSeq) { document.getElementById('mgDetailTitle').textContent = err.message; } return; }
+  if (seq !== _mgDetailSeq || !d || !d.cards) return;
+  const c = d.cards, e = escapeHtml;
+  const badge = rt => `<span class="badge ${safeStatusClass(rt)}">${e(rt)}</span>`;
+  document.getElementById('mgDetailTitle').textContent = d.staffName;
+  document.getElementById('mgDetailSub').textContent = `${skFmtDate(d.from)} → ${skFmtDate(d.to)}`;
+  document.getElementById('mgDetailCards').innerHTML =
+    `<div class="sk-card own"><h4>📦 ${T('skCardOwn')}</h4><div class="sk-big">${skN(c.own.earned)}<small> / ${skN(c.own.possible)}</small></div><div class="sk-sub">${skP(c.own.pct)} ${badge(c.own.rating)}</div></div>`
+    + `<div class="sk-card team"><h4>👥 ${T('skCardTeam')}</h4><div class="sk-big">${skN(c.team.earned)}<small> / ${skN(c.team.possible)}</small></div><div class="sk-sub">${skP(c.team.pct)} ${badge(c.team.rating)}</div></div>`
+    + `<div class="sk-card cover"><h4>🤝 ${T('skCardCover')}</h4><div class="sk-big">${skN(c.cover.earned)}<small> ${T('skEarnedMarks')}</small></div><div class="sk-sub">${c.cover.entries > 0 ? e((c.cover.owners || []).join(', ')) : e(T('skNoCover'))}</div></div>`
+    + `<div class="sk-card total"><h4>🏆 ${T('skCardTotal')}</h4><div class="sk-big">${skN(c.total.earned)}<small> / ${skN(c.total.max)}</small></div><div class="sk-sub">${skP(c.total.pct)} ${badge(c.total.rating)}</div></div>`;
+  const multi = (d.monthCount || 1) > 1;
+  const head = ['skColNo', 'skColWfId', 'skColWfName', 'skColType', 'skColResp', 'skColActual', 'skTarget', 'skApproved', 'skEarnedMarks'];
+  document.querySelector('#mgDetailTable thead').innerHTML = '<tr>' + head.map((k, i) => `<th class="${i >= 6 ? 'n' : ''}">${T(k)}</th>`).join('') + '</tr>';
+  let html = '', n = 0;
+  (d.rows || []).forEach(r2 => {
+    n++;
+    const name = e(r2.workflowName) + (r2.other ? ' †' : '') + (multi && r2.month ? `<small>${e(r2.month)}</small>` : '');
+    html += `<tr><td>${n}</td><td>${e(r2.workflowId || '')}</td><td>${name}</td><td><span class="sk-type ${e(r2.type)}">${e(r2.type)}</span></td><td>${e(r2.responsible || '')}</td><td>${e(r2.actual || '')}</td>`
+      + `<td class="n">${r2.adjustment ? '' : skN(r2.target)}</td><td class="n">${r2.adjustment ? '' : skN(r2.approvedQty)}</td><td class="n">${skN(r2.earned)}</td></tr>`;
+  });
+  if (!n) html = `<tr><td colspan="9" class="empty">${T('skNoRows')}</td></tr>`;
+  const t = d.totals || {};
+  if (t.own) {
+    const sum = (label, o) => `<tr class="sk-sum"><td colspan="6">${label}</td><td class="n">${skN(o.target)}</td><td class="n">${skN(o.approvedQty)}</td><td class="n">${skN(o.earned)}</td></tr>`;
+    html += sum(T('skTotOwn'), t.own) + sum(T('skTotTeam'), t.team) + sum(T('skTotCover'), t.cover)
+      + `<tr class="sk-sum grand"><td colspan="6">${T('skTotStores')} · ${skN(t.total.earned)} / ${skN(t.total.max)} = ${skP(t.total.pct)}</td><td class="n">${skN(t.total.target)}</td><td class="n">${skN(t.total.approvedQty)}</td><td class="n">${skN(t.total.earned)}</td></tr>`;
+  }
+  document.querySelector('#mgDetailTable tbody').innerHTML = html;
+}
+function closeMgStaff() { _mgDetailSeq++; document.getElementById('mgStaffModal').style.display = 'none'; }
+
+async function loadMgRisk() {
+  if (!SESSION || SESSION.role === 'Staff' || !document.getElementById('mgRiskMonth')) return;
+  const mi = document.getElementById('mgRiskMonth'); if (!mi.value) mi.value = currentMonthInputValue();
+  const seq = ++_mgRiskSeq, line = document.getElementById('mgRiskLine');
+  line.textContent = T('skLoading');
+  let d;
+  try { d = await callApi('getTargetRiskView', { month: monthInputToLabel(mi.value) }); }
+  catch (e) { if (seq === _mgRiskSeq) line.textContent = e.message; return; }
+  if (!SESSION || seq !== _mgRiskSeq) return;
+  _mgRiskLast = d; renderMgRisk();
+}
+function renderMgRisk() {
+  const d = _mgRiskLast; if (!d) return;
+  const e = escapeHtml, sm = d.summary || {};
+  document.getElementById('mgRiskLine').textContent = `${d.month} · ${d.workingDaysElapsed} / ${d.workingDays} ${T('mgWorkDays')} · ${d.workingDaysLeft} ${T('mgDayLeft')} · ${T('mgExpected')} ${skN(d.expectedPct)}%`;
+  const chip = (k, n) => `<span class="mg-risk ${k}">${T('mg' + k)} ${n}</span>`;
+  document.getElementById('mgRiskChips').innerHTML = chip('RED', sm.red || 0) + chip('AMBER', sm.amber || 0) + chip('GREEN', sm.green || 0) + chip('DONE', sm.done || 0)
+    + `<span class="mg-risk DONE" style="background:#eee;color:#555">${T('mgNotSet')} ${sm.notSet || 0}</span>`;
+  const heads = [['skColNo', ''], ['mgColWf', ''], ['mgRiskCol', ''], ['mgColResp', ''], ['skTarget', 'n'], ['skApproved', 'n'], ['mgPending', 'n'], ['mgProgress', ''], ['mgExpected', 'n'], ['mgPerDay', 'n']];
+  document.querySelector('#mgRiskTable thead').innerHTML = '<tr>' + heads.map(h => `<th class="${h[1]}">${T(h[0])}</th>`).join('') + '</tr>';
+  const only = document.getElementById('mgRiskFilter').value === 'risk';
+  const rows = (d.rows || []).filter(r => !only || r.risk === 'RED' || r.risk === 'AMBER');
+  let html = '', n = 0;
+  rows.forEach(r => {
+    n++;
+    const pct = Math.max(0, Math.min(100, Number(r.progressPct) || 0)), exp = Math.max(0, Math.min(100, Number(r.expectedPct) || 0));
+    html += `<tr><td>${n}</td><td>${e(r.workflowName)}<small>${e(r.workflowId)} · ${e(r.activityName || '')}</small></td><td><span class="mg-risk ${e(r.risk)}">${T('mg' + r.risk)}</span></td><td>${e(r.responsible)}</td>`
+      + `<td class="n">${skN(r.target)}</td><td class="n">${skN(r.approvedQty)}</td><td class="n">${r.pendingQty ? skN(r.pendingQty) : '-'}</td>`
+      + `<td style="min-width:110px"><div class="mg-bar"><i style="width:${pct}%"></i><b style="left:${exp}%"></b></div><small>${skN(r.progressPct)}%</small></td>`
+      + `<td class="n">${skN(r.expectedPct)}%</td><td class="n">${r.requiredPerDay === null ? '-' : skN(r.requiredPerDay)}</td></tr>`;
+  });
+  if (!n) html = `<tr><td colspan="10" class="empty">${T('mgNoRisk')}</td></tr>`;
+  document.querySelector('#mgRiskTable tbody').innerHTML = html;
+  document.getElementById('mgRiskNote').textContent = T('mgRiskNote');
+}
+
+/* ============================================================
    STAFF KPI DASHBOARD (28 Nov 2026)
    Own Responsibility + Team Contribution + Cover, shown separately; Total Stores KPI = their sum over the approved
    maximum (Own Weightage). All numbers come from the server action getStaffKpiDashboard (existing KPI engines) -
@@ -3304,6 +3556,7 @@ function showStaffKpiPanel(on) {
   show('dashOldRange', on ? 'none' : '');
   show('dashStats', on ? 'none' : '');
   show('dashPctCharts', on ? 'none' : '');
+  show('mgrKpiPanel', on ? 'none' : (SESSION && SESSION.role !== 'Staff' ? '' : 'none')); // Manager / HR panels (29 Nov 2026)
 }
 function skParseDate(v) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; }
 function skFmtDate(v) { const d = skParseDate(v); return d ? String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear() : ''; }
