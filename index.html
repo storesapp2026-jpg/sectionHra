@@ -142,6 +142,15 @@ p.view-sub{font-size:13px; color:var(--coffee-500); margin-bottom:20px;}
 .mg-bar{position:relative;height:8px;min-width:70px;background:#eadfd3;border-radius:6px;overflow:hidden;} .mg-bar i{display:block;height:100%;background:var(--coffee-700);} .mg-bar b{position:absolute;top:-1px;bottom:-1px;width:2px;background:#8B2635;}
 @media(max-width:560px){.mg-chips .mg-risk{font-size:10px;}}
 
+/* COVER APPROVAL on Manager Dashboard (30 Nov 2026) */
+.cv-item{border:1px solid var(--coffee-200,#e5d7c6);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff;}
+.cv-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:13px;}
+.cv-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;font-size:13px;}
+.cv-flow small{display:block;color:var(--coffee-500);font-size:11px;text-transform:uppercase;letter-spacing:.04em;}
+.cv-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+#mgCoverTable td.n,#mgCoverTable th.n{text-align:right;white-space:nowrap;}
+#mgCoverTable td small{display:block;color:var(--coffee-500);font-size:11px;}
+
 /* Team Responsibility banner (Dashboard) - Plan / Check / Do / Improve / Achieve */
 .team-strip-card{background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 18px; margin-bottom:18px;}
 .team-strip-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;}
@@ -654,6 +663,23 @@ main.content{
         <div class="grid grid-2" id="dashPctCharts">
           <div class="card"><h3 style="margin-bottom:10px;font-size:14px;color:var(--coffee-700)" data-i18n="kpiPctByStaff">KPI % by Staff (Own Responsibility)</h3><canvas id="chartStaffPct"></canvas></div>
           <div class="card"><h3 style="margin-bottom:10px;font-size:14px;color:var(--coffee-700)" data-i18n="kpiPctByActivity">Achievement % by KRA</h3><canvas id="chartActivityPct"></canvas></div>
+        </div>
+
+
+        <!-- COVER APPROVAL (30 Nov 2026): Manager only. Uses the same server actions as the Approvals > Cover page. -->
+        <div id="mgCoverPanel" style="display:none">
+          <div class="card mg-card">
+            <h3>🔁 <span data-i18n="cvTitle">Cover Approvals</span> <span id="mgCoverCount" style="font-weight:400"></span></h3>
+            <p class="sk-note" style="margin:0 0 10px" data-i18n="cvIntro">Cover = work done by a staff who is not the responsible person. Credit goes to the actual performer only after you Approve. Pending entries are not counted anywhere.</p>
+            <div id="mgCoverList"></div>
+          </div>
+          <div class="card mg-card">
+            <h3 data-i18n="cvSumTitle">Workflows that needed Cover this month</h3>
+            <div class="form-row"><div><label for="mgCoverMonth" data-i18n="month">Month</label><input type="month" id="mgCoverMonth" onchange="loadMgCoverSummary()"></div></div>
+            <div class="sk-period" id="mgCoverLine"></div>
+            <div class="table-wrap"><table id="mgCoverTable"><thead></thead><tbody></tbody></table></div>
+            <div class="sk-note" data-i18n="cvSumNote">Own = responsible person's approved qty. Cover = approved qty by other staff. If Own + Cover is above the Target, every person's marks are scaled down pro-rata so the workflow never earns more than its Weightage.</div>
+          </div>
         </div>
 
         <!-- MANAGER DASHBOARD (29 Nov 2026): Manager / HR only. Existing cards and charts above are unchanged. -->
@@ -1620,6 +1646,29 @@ const I18N = {
   skTotTeam: { en: "Team Contribution Total", ta: "Team பங்களிப்பு மொத்தம்" },
   skTotCover: { en: "Cover Total", ta: "Cover மொத்தம்" },
   skTotStores: { en: "Total Stores KPI", ta: "மொத்த Stores KPI" },
+  cvTitle: { en: "Cover Approvals", ta: "Cover ஒப்புதல்கள்" },
+  cvIntro: { en: "Cover = work done by a staff who is not the responsible person. Credit goes to the actual performer only after you Approve. Pending entries are not counted anywhere.", ta: "Cover = பொறுப்பாளர் அல்லாத வேறொரு Staff செய்த வேலை. நீங்கள் Approve செய்த பிறகே உண்மையில் செய்தவருக்கு மதிப்பெண் கிடைக்கும். Pending entries எங்கும் கணக்கில் சேராது." },
+  cvNone: { en: "No Cover entries waiting for approval.", ta: "ஒப்புதலுக்குக் காத்திருக்கும் Cover entries இல்லை." },
+  cvResp: { en: "Responsible person", ta: "பொறுப்பாளர்" },
+  cvActual: { en: "Actual performer", ta: "செய்தவர்" },
+  cvQty: { en: "Quantity", ta: "அளவு" },
+  cvTargetOf: { en: "Owner's target", ta: "பொறுப்பாளரின் Target" },
+  cvReason: { en: "Cover reason", ta: "Cover காரணம்" },
+  cvApprove: { en: "Approve as Cover", ta: "Cover-ஆக Approve" },
+  cvReject: { en: "Reject", ta: "Reject" },
+  cvReturn: { en: "Return for correction", ta: "திருத்தத்திற்குத் திருப்பு" },
+  cvSumTitle: { en: "Workflows that needed Cover this month", ta: "இந்த மாதம் Cover தேவைப்பட்ட Workflows" },
+  cvOwnQty: { en: "Owner approved", ta: "பொறுப்பாளர் (Approved)" },
+  cvCoverQty: { en: "Cover approved", ta: "Cover (Approved)" },
+  cvPendQty: { en: "Cover pending", ta: "Cover நிலுவை" },
+  cvPerformers: { en: "Cover done by", ta: "Cover செய்தவர்கள்" },
+  cvFlag: { en: "Status", ta: "நிலை" },
+  cvOver: { en: "Above target", ta: "Target-ஐ மீறியது" },
+  cvOk: { en: "Within target", ta: "Target-க்குள்" },
+  cvSumNone: { en: "No Cover work this month.", ta: "இந்த மாதம் Cover வேலை இல்லை." },
+  cvSumNote: { en: "Own = responsible person's approved qty. Cover = approved qty by other staff. If Own + Cover is above the Target, every person's marks are scaled down pro-rata so the workflow never earns more than its Weightage.", ta: "Own = பொறுப்பாளரின் Approved அளவு. Cover = மற்றவர்கள் செய்த Approved அளவு. Own + Cover Target-ஐ மீறினால், ஒவ்வொருவரின் மதிப்பெண்ணும் விகிதாச்சாரத்தில் குறைக்கப்படும்; Workflow-ன் Weightage-ஐ விட அதிகம் கிடைக்காது." },
+  cvReasonPrompt: { en: "Reason (required):", ta: "காரணம் (கட்டாயம்):" },
+  cvDone: { en: "Done", ta: "முடிந்தது" },
   mgSplitTitle: { en: "Staff-wise KPI: Own · Team · Cover · Total", ta: "Staff வாரியான KPI: சொந்த · Team · Cover · மொத்தம்" },
   mgRiskTitle: { en: "Target Risk View", ta: "Target ஆபத்து பார்வை" },
   mgColStaff: { en: "Staff", ta: "Staff" },
@@ -2457,7 +2506,7 @@ function hr1SwitchDept(id) {
   location.reload();   // clean restart of the whole screen on the chosen department
 }
 
-const API_CACHEABLE = new Set(['getDashboard','getWorkingRegister','getWorkingRegisterPageData','getEntryGroups','getAttendance','getLeaves','getMyScore','getFullAppraisal','getMonthlyTargets','getMonthlyWorkflowBalances','getTargetDashboard','getDisciplinaryActions','getMasters','getAppraisal','getRecognitions','getManualScores','getTrainingRecords','getHRManagementSummary','getHRDashboard','getHRLiveDashboard','getPendingAttendanceVerification']);
+const API_CACHEABLE = new Set(['getDashboard','getWorkingRegister','getWorkingRegisterPageData','getEntryGroups','getApprovalsPageData','getAttendance','getLeaves','getMyScore','getFullAppraisal','getMonthlyTargets','getMonthlyWorkflowBalances','getTargetDashboard','getDisciplinaryActions','getMasters','getAppraisal','getRecognitions','getManualScores','getTrainingRecords','getHRManagementSummary','getHRDashboard','getHRLiveDashboard','getPendingAttendanceVerification']);
 // REQUEST QUEUE (Sep 2026): Apps Script's echo URL intermittently 404s when many
 // calls are in flight together (e.g. page load). Limit concurrent API calls so
 // the rest wait their turn. login/runBackupNow bypass the queue.
@@ -3421,10 +3470,35 @@ function onMgPeriodChange() {
   }
   loadMgSplit();
 }
-function loadManagerPanels() {
+let _mgPanelSeq = 0;
+function mgApplyPanels(b, fresh) {
+  if (!b) return;
+  if (b.split) { _mgSplitLast = b.split; renderMgSplit(b.split); }
+  if (b.risk) { _mgRiskLast = b.risk; renderMgRisk(); }
+  if (SESSION && SESSION.role === 'Manager') {
+    if (fresh && b.coverPending) renderMgCoverPending(b.coverPending); // never paint the Pending list from a stored copy: approvals must be live
+    if (b.coverSummary) renderMgCoverSummary(b.coverSummary);
+  }
+}
+// ONE request for all Manager panels (was 4-5). A stored copy of the last answer (same user + period) is painted first, then replaced by the fresh one.
+async function loadManagerPanels() {
   if (!SESSION || SESSION.role === 'Staff') return;
   const ri = document.getElementById('mgRiskMonth'); if (ri && !ri.value) ri.value = currentMonthInputValue();
-  loadMgSplit(); loadMgRisk();
+  const ci = document.getElementById('mgCoverMonth'); if (ci && !ci.value) ci.value = currentMonthInputValue();
+  const r = mgRange();
+  if (!r || r.error || !ri) { loadMgSplit(); loadMgRisk(); if (SESSION.role === 'Manager') loadMgCover(); return; }
+  const params = { from: r.from, to: r.to, riskMonth: monthInputToLabel(ri.value), coverMonth: monthInputToLabel(ci.value) };
+  const seq = ++_mgPanelSeq, key = SESSION.staffId + '|' + SESSION.role + '|' + JSON.stringify(params);
+  try { const c = JSON.parse(sessionStorage.getItem('kpi_mgr') || 'null'); if (c && c.k === key && Date.now() - c.t < 30 * 60 * 1000) mgApplyPanels(c.d, false); } catch (e) {}
+  let b;
+  try { b = await callApi('getManagerDashboardPanels', params); }
+  catch (e) { if (seq === _mgPanelSeq) { loadMgSplit(); loadMgRisk(); if (SESSION && SESSION.role === 'Manager') loadMgCover(); } return; } // older backend: use the separate actions
+  if (!SESSION || seq !== _mgPanelSeq) return;
+  mgApplyPanels(b, true);
+  // a part that failed server-side is fetched by its own action
+  if (!b.split) loadMgSplit(); if (!b.risk) loadMgRisk();
+  if (SESSION.role === 'Manager') { if (!b.coverPending) loadMgCoverPending(); if (!b.coverSummary) loadMgCoverSummary(); }
+  try { sessionStorage.setItem('kpi_mgr', JSON.stringify({ k: key, t: Date.now(), d: { split: b.split, risk: b.risk, coverSummary: b.coverSummary } })); } catch (e) {}
 }
 async function loadMgSplit() {
   if (!SESSION || SESSION.role === 'Staff' || !document.getElementById('mgPeriod')) return;
@@ -3543,6 +3617,87 @@ function renderMgRisk() {
   document.getElementById('mgRiskNote').textContent = T('mgRiskNote');
 }
 
+
+/* ---- COVER APPROVAL on the Manager Dashboard (30 Nov 2026): same server actions as Approvals > Cover (getPendingCoverEntries / decideCoverEntries) ---- */
+let _mgCoverSeq = 0, _mgCoverSumSeq = 0;
+function loadMgCover() { loadMgCoverPending(); loadMgCoverSummary(); }
+async function loadMgCoverPending() {
+  const box = document.getElementById('mgCoverList'); if (!box || !SESSION || SESSION.role !== 'Manager') return;
+  const seq = ++_mgCoverSeq;
+  let rows;
+  try { rows = await callApi('getPendingCoverEntries', { view: 'pending' }); }
+  catch (e) { if (seq === _mgCoverSeq) box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; return; }
+  if (!SESSION || seq !== _mgCoverSeq) return;
+  renderMgCoverPending(rows);
+}
+function renderMgCoverPending(rows) {
+  const box = document.getElementById('mgCoverList'); if (!box) return;
+  rows = rows || [];
+  document.getElementById('mgCoverCount').textContent = rows.length ? '(' + rows.length + ')' : '';
+  const nav = document.getElementById('apCoverCount'); if (nav) nav.textContent = rows.length ? '(' + rows.length + ')' : '';
+  const e = escapeHtml;
+  if (!rows.length) { box.innerHTML = `<div class="empty">${T('cvNone')}</div>`; return; }
+  box.innerHTML = rows.map(r => `
+    <div class="cv-item">
+      <div class="cv-head"><div><strong>${fmtDate(r.date)}</strong> · ${e(r.activityName || '')} › <strong>${e(r.workflowName || '')}</strong> <small style="opacity:.7">${e(r.workflowId || '')}</small></div>
+        <span class="badge ${safeStatusClass('Submitted')}">${e(r.coverStatus || r.approvalStatus)}</span></div>
+      <div class="cv-flow">
+        <div><small>${T('cvResp')}</small><b>${e(r.responsiblePersonName)}</b></div>
+        <div><small>${T('cvActual')}</small><b>${e(r.actualPerformerName)}</b></div>
+        <div><small>${T('cvQty')}</small><b>${e(r.quantity)}</b> ${e(r.unit || '')}</div>
+        <div><small>${T('cvTargetOf')}</small><b>${e(r.target === '' || r.target === null || r.target === undefined ? '-' : r.target)}</b></div>
+      </div>
+      ${r.coverReason ? `<div style="font-size:12px;margin-top:6px;color:var(--coffee-700)">${T('cvReason')}: ${e(r.coverReason)}</div>` : ''}
+      ${r.problem ? `<div class="cover-note" style="background:#FDF1E3;border-color:#F0D3A8;color:#8A4B08;margin-top:6px">⚠️ ${e(r.problem)}</div>` : ''}
+      <div class="cv-actions">
+        ${r.canApprove ? `<button class="btn btn-brown btn-sm" type="button" data-line="${e(r.lineId)}" data-decision="Approved" onclick="mgDecideCover(this)">✅ ${T('cvApprove')}</button>` : ''}
+        <button class="btn btn-danger btn-sm" type="button" data-line="${e(r.lineId)}" data-decision="Rejected" onclick="mgDecideCover(this)">❌ ${T('cvReject')}</button>
+        <button class="btn btn-outline btn-sm" type="button" data-line="${e(r.lineId)}" data-decision="Returned" onclick="mgDecideCover(this)">↩️ ${T('cvReturn')}</button>
+      </div>
+    </div>`).join('');
+}
+async function mgDecideCover(btn) {
+  const lineId = btn.dataset.line, decision = btn.dataset.decision;
+  let reason = '';
+  if (decision === 'Approved') { if (!confirm('Approve this Cover entry? The KPI credit goes to the actual performer.')) return; }
+  else { reason = (prompt((decision === 'Rejected' ? 'Reject' : 'Return') + ' - ' + T('cvReasonPrompt')) || '').trim(); if (!reason) { toast(T('cvReasonPrompt')); return; } }
+  const btns = btn.parentElement.querySelectorAll('button'); btns.forEach(b => b.disabled = true);
+  try {
+    await callApi('decideCoverEntries', { lineIds: [lineId], decision, reason });
+    toast(T('cvDone'));
+    try { sessionStorage.removeItem('kpi_mgr'); } catch (e2) {}
+    loadManagerPanels(); // one request; an approval changes the KPI figures, Target progress and the pending list
+  } catch (err) { toast(err.message); btns.forEach(b => b.disabled = false); }
+}
+async function loadMgCoverSummary() {
+  if (!SESSION || SESSION.role !== 'Manager' || !document.getElementById('mgCoverMonth')) return;
+  const mi = document.getElementById('mgCoverMonth'); if (!mi.value) mi.value = currentMonthInputValue();
+  const seq = ++_mgCoverSumSeq, line = document.getElementById('mgCoverLine');
+  line.textContent = T('skLoading');
+  let d;
+  try { d = await callApi('getCoverMonthSummary', { month: monthInputToLabel(mi.value) }); }
+  catch (err) { if (seq === _mgCoverSumSeq) line.textContent = err.message; return; }
+  if (!SESSION || seq !== _mgCoverSumSeq) return;
+  renderMgCoverSummary(d);
+}
+function renderMgCoverSummary(d) {
+  const line = document.getElementById('mgCoverLine'); if (!line) return;
+  const e = escapeHtml;
+  line.textContent = `${d.month} · ${d.workflowCount} workflow(s) · ${T('cvCoverQty')} ${skN(d.approvedQty)} · ${T('cvPendQty')} ${skN(d.pendingQty)}`;
+  const heads = [['skColNo', ''], ['mgColWf', ''], ['cvResp', ''], ['skTarget', 'n'], ['cvOwnQty', 'n'], ['cvCoverQty', 'n'], ['cvPendQty', 'n'], ['cvPerformers', ''], ['cvFlag', '']];
+  document.querySelector('#mgCoverTable thead').innerHTML = '<tr>' + heads.map(h => `<th class="${h[1]}">${T(h[0])}</th>`).join('') + '</tr>';
+  let html = '', n = 0;
+  (d.rows || []).forEach(r => {
+    n++;
+    const perf = (r.performers || []).map(p => `${e(p.name)} ${skN(p.approvedQty)}${p.pendingQty ? ' (+' + skN(p.pendingQty) + ' pending)' : ''}`).join('<br>');
+    html += `<tr><td>${n}</td><td>${e(r.workflowName)}<small>${e(r.workflowId)} · ${e(r.activityName || '')}</small></td><td>${e(r.ownerName)}</td>`
+      + `<td class="n">${r.target ? skN(r.target) : '-'}</td><td class="n">${skN(r.ownerApprovedQty)}</td><td class="n">${skN(r.coverApprovedQty)}</td><td class="n">${r.coverPendingQty ? skN(r.coverPendingQty) : '-'}</td>`
+      + `<td>${perf}</td><td><span class="mg-risk ${r.overTarget ? 'AMBER' : 'GREEN'}">${r.overTarget ? T('cvOver') : T('cvOk')}</span></td></tr>`;
+  });
+  if (!n) html = `<tr><td colspan="9" class="empty">${T('cvSumNone')}</td></tr>`;
+  document.querySelector('#mgCoverTable tbody').innerHTML = html;
+}
+
 /* ============================================================
    STAFF KPI DASHBOARD (28 Nov 2026)
    Own Responsibility + Team Contribution + Cover, shown separately; Total Stores KPI = their sum over the approved
@@ -3557,6 +3712,7 @@ function showStaffKpiPanel(on) {
   show('dashStats', on ? 'none' : '');
   show('dashPctCharts', on ? 'none' : '');
   show('mgrKpiPanel', on ? 'none' : (SESSION && SESSION.role !== 'Staff' ? '' : 'none')); // Manager / HR panels (29 Nov 2026)
+  show('mgCoverPanel', on ? 'none' : (SESSION && SESSION.role === 'Manager' ? '' : 'none')); // Cover approvals: Manager only (30 Nov 2026)
 }
 function skParseDate(v) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; }
 function skFmtDate(v) { const d = skParseDate(v); return d ? String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear() : ''; }
@@ -4473,10 +4629,19 @@ function setApprovalsTab(status) {
 async function loadApprovals() {
   const list = document.getElementById('approvalsList');
   if (APPROVALS_TAB === 'Cover') { loadCoverApprovals(); return; }
-  refreshCoverPendingCount();
+  // ONE request (list + Cover-tab count) instead of two (30 Nov 2026). Older backend without the action: the original two calls.
   let groups;
-  try { groups = await callApi('getEntryGroups', { status: APPROVALS_TAB }); }
-  catch (e) { toast(e.message); return; }
+  try {
+    const pd = await callApi('getApprovalsPageData', { status: APPROVALS_TAB });
+    if (!pd || !Array.isArray(pd.groups)) throw new Error('bundle unavailable');
+    groups = pd.groups;
+    const cEl = document.getElementById('apCoverCount');
+    if (cEl && pd.coverPendingCount !== null && pd.coverPendingCount !== undefined) cEl.textContent = pd.coverPendingCount ? '(' + pd.coverPendingCount + ')' : '';
+  } catch (e0) {
+    refreshCoverPendingCount();
+    try { groups = await callApi('getEntryGroups', { status: APPROVALS_TAB }); }
+    catch (e) { toast(e.message); return; }
+  }
   if (!groups.length) { list.innerHTML = `<div class="card"><div class="empty">${T('noEntriesYet')}</div></div>`; return; }
   groups.sort((a, b) => new Date(b.date) - new Date(a.date));
   list.innerHTML = groups.map(g => renderApprovalGroupCard(g)).join('');
