@@ -870,46 +870,104 @@ main.content{
         </div>
       </section>
 
-      <!-- ===== Dec 2026: Manager Attendance & Discipline Entry (needs HR approval before it can score) ===== -->
       <section class="view" id="view-attEntry">
-        <h2 class="view-title" id="aeTitle">Attendance & Discipline Entry</h2>
-        <p class="view-sub" id="aeSub">Enter Late Arrival, Early Leaving, Permission or Absent. Nothing counts toward HR scoring until HR approves it.</p>
-        <div class="card">
-          <div id="aeEditBanner" style="display:none;background:#fff3e0;border:1px solid #ffb74d;padding:8px 10px;border-radius:6px;margin-bottom:10px"></div>
-          <div id="aeRows"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn" id="aeAddRowBtn" onclick="aeAddRow()">+ Add row</button>
-            <button class="btn btn-brown" id="aeSubmitBtn" onclick="aeSubmit()">Submit to HR</button>
-            <button class="btn" id="aeCancelEditBtn" style="display:none" onclick="aeCancelEdit()">Cancel correction</button>
-          </div>
-        </div>
+        <h2 class="view-title" data-i18n="aeTitle">Attendance &amp; Discipline Entry</h2>
+        <p class="view-sub" data-i18n="aeSub">Enter Late, Early Leaving, Permission or Absent for your staff. HR approves every entry before it counts.</p>
         <div class="card">
           <div class="form-row">
-            <div><label for="aeMyStatus">Status</label><select id="aeMyStatus" onchange="aeLoadMine()"><option value="">All</option><option>Pending HR</option><option>Approved</option><option>Rejected</option><option>Returned</option><option>Withdrawn</option></select></div>
+            <div><label for="aeDate" data-i18n="date">Date</label><input type="date" id="aeDate"></div>
+            <div><label for="aeType" data-i18n="aeType">Entry Type</label>
+              <select id="aeType" onchange="aeTypeChanged()">
+                <option value="Late" data-i18n="aeTLate">Late Arrival</option><option value="Early Leaving" data-i18n="aeTEarly">Early Leaving</option>
+                <option value="Permission" data-i18n="aeTPermission">Permission</option><option value="Absent" data-i18n="aeTAbsent">Absent</option>
+              </select></div>
           </div>
-          <div class="table-wrap"><table id="aeMineTable"><thead><tr><th>ID</th><th>Date</th><th>Staff</th><th>Type</th><th>Details</th><th>Status</th><th>HR remarks</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="form-row" id="aeRowSA">
+            <div><label for="aeSched" id="aeSchedLbl" data-i18n="aeSched">Scheduled time</label><input type="time" id="aeSched" oninput="aeDurPreview()"></div>
+            <div><label for="aeActual" id="aeActualLbl" data-i18n="aeActual">Actual time</label><input type="time" id="aeActual" oninput="aeDurPreview()"></div>
+          </div>
+          <div class="form-row" id="aeRowFT" style="display:none">
+            <div><label for="aeFrom" data-i18n="aeFrom">From time</label><input type="time" id="aeFrom" oninput="aeDurPreview()"></div>
+            <div><label for="aeTo" data-i18n="aeTo">To time</label><input type="time" id="aeTo" oninput="aeDurPreview()"></div>
+          </div>
+          <div id="aeDur" style="font-size:12px;color:#6b5a4a;margin:4px 0"></div>
+          <div class="form-row">
+            <div style="grid-column:1/-1"><label for="aeReason" data-i18n="aeReason">Reason (required)</label><input type="text" id="aeReason" maxlength="500"></div>
+            <div style="grid-column:1/-1"><label for="aeRemarks" data-i18n="aeRemarks">Manager remarks</label><input type="text" id="aeRemarks" maxlength="500"></div>
+          </div>
+          <label data-i18n="aeStaffPick">Staff (select one or more)</label>
+          <label style="font-size:12px"><input type="checkbox" id="aeSelAll" onchange="aeSelectAll(this.checked)"> <span data-i18n="aeSelectAll">Select all</span></label>
+          <div id="aeStaffList" style="max-height:220px;overflow:auto;border:1px solid #d9c9b8;border-radius:8px;padding:6px;margin:4px 0 8px"></div>
+          <div style="font-size:12px;color:#8a6d1d" data-i18n="aeSelfNote">You cannot enter entries about yourself - ask HR.</div>
+          <button class="btn btn-outline" onclick="aeAddToList()" data-i18n="aeAdd">Add to list</button>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="aeDraftTitle">Entries ready to submit</h3>
+          <div class="table-wrap"><table id="aeDraftTable"><thead><tr><th data-i18n="staff">Staff</th><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th></th></tr></thead><tbody></tbody></table></div>
+          <button class="btn btn-brown" id="aeSubmitBtn" onclick="aeSubmit()" data-i18n="aeSubmit">Submit for HR Approval</button>
+        </div>
+        <div class="card" id="aeCorrectCard" style="display:none">
+          <h3 style="font-size:14px;color:var(--coffee-700)"><span data-i18n="aeCorrectTitle">Correct entry</span> <span id="aeCorrectId"></span></h3>
+          <div class="form-row">
+            <div><label for="aeCDate" data-i18n="date">Date</label><input type="date" id="aeCDate"></div>
+            <div id="aeCSA"><label for="aeCSched" data-i18n="aeSched">Scheduled time</label><input type="time" id="aeCSched"></div>
+            <div id="aeCSA2"><label for="aeCActual" data-i18n="aeActual">Actual time</label><input type="time" id="aeCActual"></div>
+            <div id="aeCFT"><label for="aeCFrom" data-i18n="aeFrom">From time</label><input type="time" id="aeCFrom"></div>
+            <div id="aeCFT2"><label for="aeCTo" data-i18n="aeTo">To time</label><input type="time" id="aeCTo"></div>
+          </div>
+          <div class="form-row"><div style="grid-column:1/-1"><label for="aeCReason" data-i18n="aeReason">Reason (required)</label><input type="text" id="aeCReason" maxlength="500"></div><div style="grid-column:1/-1"><label for="aeCRemarks" data-i18n="aeRemarks">Manager remarks</label><input type="text" id="aeCRemarks" maxlength="500"></div></div>
+          <button class="btn btn-brown" onclick="aeSubmitCorrection()" data-i18n="aeCorrectSubmit">Submit correction</button>
+          <button class="btn btn-outline" onclick="document.getElementById('aeCorrectCard').style.display='none'" data-i18n="cancel">Cancel</button>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="aeMineTitle">My submitted entries</h3>
+          <div class="form-row">
+            <div><label for="aeFStaff" data-i18n="staff">Staff</label><select id="aeFStaff"></select></div>
+            <div><label for="aeFFrom" data-i18n="from">From</label><input type="date" id="aeFFrom"></div>
+            <div><label for="aeFTo" data-i18n="to">To</label><input type="date" id="aeFTo"></div>
+            <div><label for="aeFType" data-i18n="aeType">Entry Type</label><select id="aeFType"></select></div>
+            <div><label for="aeFStatus" data-i18n="status">Status</label><select id="aeFStatus"></select></div>
+          </div>
+          <button class="btn btn-outline" onclick="aeLoadMine()" data-i18n="aeFilter">Apply filters</button>
+          <div class="table-wrap"><table id="aeMyTable"><thead><tr><th data-i18n="aeColEntry">Entry ID</th><th data-i18n="staff">Staff</th><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="status">Status</th><th data-i18n="aeColHrNote">HR note</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card" id="aeHistoryCard" style="display:none"><h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="aeHistory">History</h3><div class="table-wrap"><table id="aeHistoryTable"><thead><tr><th>#</th><th data-i18n="aeColAction">Action</th><th data-i18n="status">Status</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="aeColBy">By</th><th data-i18n="aeColOn">On</th><th data-i18n="aeColHrNote">HR note</th></tr></thead><tbody></tbody></table></div></div>
+      </section>
+
+      <section class="view" id="view-attApproval">
+        <h2 class="view-title" data-i18n="apTitle">Attendance Approval (HR)</h2>
+        <p class="view-sub" data-i18n="apSub">Only HR-approved entries can count towards HR scoring. You cannot decide an entry you entered or one about yourself.</p>
+        <div class="card">
+          <div class="form-row">
+            <div><label for="apSection" data-i18n="apSection">Section</label><select id="apSection" onchange="apLoad()"></select></div>
+            <div><label for="apFrom" data-i18n="from">From</label><input type="date" id="apFrom"></div>
+            <div><label for="apTo" data-i18n="to">To</label><input type="date" id="apTo"></div>
+            <div><label for="apStaff" data-i18n="staff">Staff</label><select id="apStaff"></select></div>
+            <div><label for="apType" data-i18n="aeType">Entry Type</label><select id="apType"></select></div>
+            <div><label for="apStatus" data-i18n="status">Status</label><select id="apStatus"></select></div>
+          </div>
+          <button class="btn btn-brown" onclick="apLoad()" data-i18n="aeFilter">Apply filters</button>
+          <button class="btn btn-outline" onclick="apExport()" data-i18n="autoHrExport">Export .xlsx</button>
+          <button class="btn btn-outline" onclick="apRecon()" data-i18n="apRecon">Reconciliation report</button>
+          <div id="apCounts" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
+          <label for="apNote" data-i18n="apNote">Decision note (required for Reject, Return and Void)</label>
+          <textarea id="apNote" rows="2" maxlength="500"></textarea>
+          <button class="btn btn-brown" onclick="apBatchApprove()" data-i18n="apBatch">Approve selected</button>
+          <div id="apBatchResult" style="font-size:12px;margin:6px 0"></div>
+          <div class="table-wrap"><table id="apTable"><thead><tr><th></th><th data-i18n="aeColEntry">Entry ID</th><th data-i18n="staff">Staff</th><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="aeColBy">By</th><th data-i18n="status">Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card" id="apReconCard" style="display:none"><h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="apRecon">Reconciliation report</h3><div id="apReconBody" style="font-size:13px"></div></div>
+        <div class="card" id="apHistoryCard" style="display:none"><h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="apHistoryTitle">Approval history</h3><div class="table-wrap"><table id="apHistoryTable"><thead><tr><th>#</th><th data-i18n="aeColAction">Action</th><th data-i18n="status">Status</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="aeColBy">By</th><th data-i18n="aeColOn">On</th><th data-i18n="aeColHrNote">HR note</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="card">
+          <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="apMgrLeaveTitle">Manager leave requests (HR decides)</h3>
+          <div class="table-wrap"><table id="apMgrLeaveTable"><thead><tr><th data-i18n="staff">Staff</th><th data-i18n="from">From</th><th data-i18n="to">To</th><th data-i18n="type">Type</th><th data-i18n="reason">Reason</th><th></th></tr></thead><tbody></tbody></table></div>
         </div>
       </section>
 
-      <!-- ===== Dec 2026: HR Attendance Approval ===== -->
-      <section class="view" id="view-attApproval">
-        <h2 class="view-title" id="aaTitle">Attendance Approval</h2>
-        <p class="view-sub" id="aaSub">Only entries you approve here are used for automatic HR scoring.</p>
-        <div class="card">
-          <div class="form-row">
-            <div><label for="aaSection">Section <span style="color:#c62828">*</span></label><select id="aaSection" onchange="aaLoad()"></select></div>
-            <div><label for="aaStatus">Status</label><select id="aaStatus" onchange="aaLoad()"><option>Pending HR</option><option>Approved</option><option>Rejected</option><option>Returned</option><option>Withdrawn</option><option value="All">All</option></select></div>
-            <div><label for="aaType">Type</label><select id="aaType" onchange="aaLoad()"><option value="">All</option><option>Late Arrival</option><option>Early Leaving</option><option>Permission</option><option>Absent</option></select></div>
-            <div><label for="aaFrom">From</label><input type="date" id="aaFrom" onchange="aaLoad()"></div>
-            <div><label for="aaTo">To</label><input type="date" id="aaTo" onchange="aaLoad()"></div>
-          </div>
-          <div id="aaCounts" style="margin:6px 0;font-size:13px"></div>
-          <button class="btn" onclick="aaBulkApprove()">Approve selected (no warnings only)</button>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table id="aaTable"><thead><tr><th></th><th>ID</th><th>Date</th><th>Staff</th><th>Type</th><th>Details</th><th>Manager's reason</th><th>Warnings</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
-        </div>
-        <div class="card" id="aaHistoryCard" style="display:none"><h3 id="aaHistoryTitle" style="margin-top:0"></h3><div id="aaHistoryBody"></div></div>
+      <section class="view" id="view-myAttEntries">
+        <h2 class="view-title" data-i18n="myAttTitle">My Attendance Entries</h2>
+        <p class="view-sub" data-i18n="myAttSub">Late, Early Leaving, Permission and Absent entries recorded by your Manager and their HR decision.</p>
+        <div class="card"><div class="table-wrap"><table id="myAttTable"><thead><tr><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="status">Status</th><th data-i18n="aeColHrNote">HR note</th></tr></thead><tbody></tbody></table></div></div>
       </section>
 
       <section class="view" id="view-myMemos">
@@ -1487,7 +1545,7 @@ function localDateStr(d) {
   return `${y}-${m}-${dd}`;
 }
 
-const API_URL = "https://script.google.com/macros/s/AKfycbwkmIVaNpF1oFM9XVV17T21DO5rCz1pAvE0xwpFpY-zWDbgikMO-KTA43bdoafHoCX-6g/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwaEVLmjV62i3zxd3XLZTPqVRlkIq7K1ctvbylQFQmscOXCLp72-MG2yrOTmVcm9t-Q/exec";
 
 let SESSION = null;
 
@@ -2163,6 +2221,89 @@ const I18N = {
   cmpCLate: { en: "Late", ta: "தாமதம்" },
   cmpCEarly: { en: "Early", ta: "முன்கூட்டியே புறப்பாடு" },
   cmpCShift: { en: "Shift", ta: "ஷிப்ட்" },
+  aeTitle: { en: "Attendance & Discipline Entry", ta: "வருகை & ஒழுக்க பதிவு" },
+  aeSub: { en: "Enter Late, Early Leaving, Permission or Absent for your staff. HR approves every entry before it counts.", ta: "உங்கள் பணியாளர்களுக்கான தாமதம், முன்கூட்டிய புறப்பாடு, அனுமதி அல்லது வராமையைப் பதிவு செய்யவும். HR ஒப்புதல் அளித்த பின்னரே அது கணக்கில் சேரும்." },
+  aeType: { en: "Entry Type", ta: "பதிவு வகை" },
+  aeTLate: { en: "Late Arrival", ta: "தாமதமாக வருகை" },
+  aeTEarly: { en: "Early Leaving", ta: "முன்கூட்டியே புறப்பாடு" },
+  aeTPermission: { en: "Permission", ta: "அனுமதி" },
+  aeTAbsent: { en: "Absent", ta: "வராமை" },
+  aeSched: { en: "Scheduled time", ta: "திட்டமிட்ட நேரம்" },
+  aeActual: { en: "Actual time", ta: "உண்மையான நேரம்" },
+  aeSchedEnd: { en: "Scheduled end time", ta: "திட்டமிட்ட முடிவு நேரம்" },
+  aeActualLeave: { en: "Actual leaving time", ta: "உண்மையான புறப்பாட்டு நேரம்" },
+  aeFrom: { en: "From time", ta: "தொடக்க நேரம்" },
+  aeTo: { en: "To time", ta: "முடிவு நேரம்" },
+  aeDuration: { en: "Duration", ta: "கால அளவு" },
+  aeReason: { en: "Reason (required)", ta: "காரணம் (கட்டாயம்)" },
+  aeRemarks: { en: "Manager remarks", ta: "Manager குறிப்புகள்" },
+  aeStaffPick: { en: "Staff (select one or more)", ta: "பணியாளர்கள் (ஒன்று அல்லது பல)" },
+  aeSelectAll: { en: "Select all", ta: "அனைவரையும் தேர்ந்தெடு" },
+  aeSelfNote: { en: "You cannot enter entries about yourself - ask HR.", ta: "உங்களைப் பற்றிய பதிவை நீங்களே உள்ளிட முடியாது - HR-ஐ அணுகவும்." },
+  aeAdd: { en: "Add to list", ta: "பட்டியலில் சேர்" },
+  aeDraftTitle: { en: "Entries ready to submit", ta: "சமர்ப்பிக்கத் தயாரான பதிவுகள்" },
+  aeSubmit: { en: "Submit for HR Approval", ta: "HR ஒப்புதலுக்கு சமர்ப்பி" },
+  aeRemove: { en: "Remove", ta: "நீக்கு" },
+  aeSubmitted: { en: "{n} entries submitted for HR approval", ta: "{n} பதிவுகள் HR ஒப்புதலுக்கு அனுப்பப்பட்டன" },
+  aeMineTitle: { en: "My submitted entries", ta: "நான் சமர்ப்பித்த பதிவுகள்" },
+  aeColEntry: { en: "Entry ID", ta: "பதிவு எண்" },
+  aeColTimes: { en: "Times / Duration", ta: "நேரம் / கால அளவு" },
+  aeColHrNote: { en: "HR note", ta: "HR குறிப்பு" },
+  aeColAction: { en: "Action", ta: "செயல்" },
+  aeColBy: { en: "By", ta: "செய்தவர்" },
+  aeColOn: { en: "On", ta: "நேரம்" },
+  aeHistory: { en: "History", ta: "வரலாறு" },
+  aeWithdraw: { en: "Withdraw", ta: "திரும்பப் பெறு" },
+  aeCorrect: { en: "Correct & resubmit", ta: "திருத்தி மீண்டும் சமர்ப்பி" },
+  aeConfirmWithdraw: { en: "Withdraw this entry?", ta: "இந்த பதிவைத் திரும்பப் பெறவா?" },
+  aeCorrectTitle: { en: "Correct entry", ta: "பதிவைத் திருத்து" },
+  aeCorrectSubmit: { en: "Submit correction", ta: "திருத்தத்தை சமர்ப்பி" },
+  aeCorrected: { en: "Correction submitted for HR approval", ta: "திருத்தம் HR ஒப்புதலுக்கு அனுப்பப்பட்டது" },
+  aeWithdrawn: { en: "Entry withdrawn", ta: "பதிவு திரும்பப் பெறப்பட்டது" },
+  aeNeedDate: { en: "Select a date", ta: "தேதியைத் தேர்ந்தெடுக்கவும்" },
+  aeNeedStaff: { en: "Select at least one staff member", ta: "குறைந்தது ஒரு பணியாளரைத் தேர்ந்தெடுக்கவும்" },
+  aeNeedReason: { en: "Enter a reason (at least 5 characters)", ta: "காரணத்தை உள்ளிடவும் (குறைந்தது 5 எழுத்துகள்)" },
+  aeNeedTimes: { en: "Enter valid times", ta: "சரியான நேரங்களை உள்ளிடவும்" },
+  aeNothingToSubmit: { en: "Add at least one entry to the list first", ta: "முதலில் பட்டியலில் குறைந்தது ஒரு பதிவைச் சேர்க்கவும்" },
+  aeSPending: { en: "Pending Approval", ta: "ஒப்புதல் நிலுவை" },
+  aeSApproved: { en: "Approved", ta: "அங்கீகரிக்கப்பட்டது" },
+  aeSRejected: { en: "Rejected", ta: "நிராகரிக்கப்பட்டது" },
+  aeSReturned: { en: "Returned for Correction", ta: "திருத்தத்திற்காக திருப்பப்பட்டது" },
+  aeSWithdrawn: { en: "Withdrawn", ta: "திரும்பப் பெறப்பட்டது" },
+  aeSVoided: { en: "Voided", ta: "ரத்து செய்யப்பட்டது" },
+  aeAllStaff: { en: "All staff", ta: "அனைத்து பணியாளர்கள்" },
+  aeAllTypes: { en: "All types", ta: "அனைத்து வகைகள்" },
+  aeAllStatuses: { en: "All statuses", ta: "அனைத்து நிலைகள்" },
+  aeFilter: { en: "Apply filters", ta: "வடிகட்டு" },
+  apTitle: { en: "Attendance Approval (HR)", ta: "வருகை ஒப்புதல் (HR)" },
+  apSub: { en: "Only HR-approved entries can count towards HR scoring. You cannot decide an entry you entered or one about yourself.", ta: "HR அங்கீகரித்த பதிவுகள் மட்டுமே HR மதிப்பீட்டில் கணக்கிடப்படும். நீங்கள் உள்ளிட்ட பதிவையோ உங்களைப் பற்றிய பதிவையோ நீங்கள் முடிவு செய்ய முடியாது." },
+  apSection: { en: "Section", ta: "பிரிவு" },
+  apNote: { en: "Decision note (required for Reject, Return and Void)", ta: "முடிவு குறிப்பு (நிராகரிப்பு, திருப்பம், ரத்துக்கு கட்டாயம்)" },
+  apApprove: { en: "Approve", ta: "அங்கீகரி" },
+  apReject: { en: "Reject", ta: "நிராகரி" },
+  apReturn: { en: "Return for Correction", ta: "திருத்தத்திற்கு திருப்பு" },
+  apVoid: { en: "Void", ta: "ரத்து செய்" },
+  apBatch: { en: "Approve selected", ta: "தேர்ந்தெடுத்தவற்றை அங்கீகரி" },
+  apBatchDone: { en: "{ok} approved, {bad} refused", ta: "{ok} அங்கீகரிக்கப்பட்டது, {bad} மறுக்கப்பட்டது" },
+  apNeedNote: { en: "Enter a decision note (at least 10 characters)", ta: "முடிவு குறிப்பை உள்ளிடவும் (குறைந்தது 10 எழுத்துகள்)" },
+  apNothingSelected: { en: "Select at least one pending entry", ta: "குறைந்தது ஒரு நிலுவைப் பதிவைத் தேர்ந்தெடுக்கவும்" },
+  apPickSection: { en: "Please select a Section first", ta: "முதலில் ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்" },
+  apDecided: { en: "Decision saved", ta: "முடிவு சேமிக்கப்பட்டது" },
+  apConfirmVoid: { en: "Void this approved entry? It will stop counting (the history stays).", ta: "அங்கீகரிக்கப்பட்ட இந்த பதிவை ரத்து செய்யவா? இது கணக்கில் வராது (வரலாறு இருக்கும்)." },
+  apOldest: { en: "Oldest pending", ta: "மிகப் பழைய நிலுவை" },
+  apOldStillCounts: { en: "earlier approved version still counts", ta: "முந்தைய அங்கீகரிக்கப்பட்ட பதிப்பு தொடர்ந்து கணக்கில் உள்ளது" },
+  apRecon: { en: "Reconciliation report", ta: "ஒப்பீட்டு அறிக்கை" },
+  apHistoryTitle: { en: "Approval history", ta: "ஒப்புதல் வரலாறு" },
+  apRcRegNoEntry: { en: "Register shows the event but there is no approved entry", ta: "Register-ல் உள்ளது ஆனால் அங்கீகரிக்கப்பட்ட பதிவு இல்லை" },
+  apRcEntryNoReg: { en: "Approved entry but the register differs", ta: "அங்கீகரிக்கப்பட்ட பதிவு உள்ளது ஆனால் Register வேறுபடுகிறது" },
+  apRcLeave: { en: "Entries on Approved Leave days", ta: "அங்கீகரிக்கப்பட்ட விடுப்பு நாட்களில் உள்ள பதிவுகள்" },
+  apRcDup: { en: "Duplicate approved entries", ta: "இரட்டை அங்கீகரிக்கப்பட்ட பதிவுகள்" },
+  apRcCovered: { en: "Covered by Permission (not scored)", ta: "அனுமதியால் ஈடுசெய்யப்பட்டவை (மதிப்பிடப்படாது)" },
+  apRcOpen: { en: "Entries not yet approved", ta: "இன்னும் அங்கீகரிக்கப்படாத பதிவுகள்" },
+  apMgrLeaveTitle: { en: "Manager leave requests (HR decides)", ta: "Manager விடுப்பு கோரிக்கைகள் (HR முடிவு செய்யும்)" },
+  apNoMgrLeave: { en: "No pending Manager leave requests", ta: "நிலுவையில் Manager விடுப்பு கோரிக்கைகள் இல்லை" },
+  myAttTitle: { en: "My Attendance Entries", ta: "எனது வருகை பதிவுகள்" },
+  myAttSub: { en: "Late, Early Leaving, Permission and Absent entries recorded by your Manager and their HR decision.", ta: "உங்கள் Manager பதிவு செய்த தாமதம், முன்கூட்டிய புறப்பாடு, அனுமதி, வராமை பதிவுகளும் அவற்றின் HR முடிவும்." },
   tabAutoHR: { en: "🤖 Automatic HR (Test)", ta: "🤖 தானியங்கி HR (சோதனை)" },
   autoHrTitle: { en: "Automatic HR Appraisal", ta: "தானியங்கி HR மதிப்பீடு" },
   autoHrSub: { en: "Calculated from verified Attendance, Leave, Permission and Training. Manager Review fields come from the Manual Scores tab. Nothing here changes any score.", ta: "சரிபார்க்கப்பட்ட வருகை, விடுப்பு, அனுமதி, பயிற்சி தரவுகளிலிருந்து கணக்கிடப்படுகிறது. Manager Review புலங்கள் Manual Scores தாவலில் இருந்து வரும். இங்கு எந்த மதிப்பெண்ணும் மாறாது." },
@@ -2364,8 +2505,7 @@ const HR1_VIEW_ACTIONS = new Set([
   'getRecognitions','addRecognition','deleteRecognition','getDisciplinaryActions','addDisciplinaryAction','deleteDisciplinaryAction',
   'reviewMemo','decideMemo','getMemoDetail','getManualScores','submitManualScores','getAutoHRAppraisal',
   'getTrainingRecords','addTrainingRecord','updateTrainingRecord','getSpecialWork','assignSpecialWork','decideSpecialWork','cancelSpecialWork',
-  'getHRLiveDashboard','getStaffAppraisalTrend',
-  'getAttendanceEventsForApproval','getAttendanceEventHistory','getApprovedAttendanceEventsPreview','decideAttendanceEvent'
+  'getHRLiveDashboard','getStaffAppraisalTrend'
 ]);
 const HR1_VIEW_PASSTHROUGH = new Set(['login','logout','ping','warm','changePassword','getNotifications','markNotificationRead','markAllNotificationsRead','hr1ListDepartments']);
 let HR1_DEPTS = [];
@@ -2677,13 +2817,14 @@ const NAV_ITEMS = [
   { id: 'editWorkflow', label: '⚙️ Edit Workflow', labelTa: '⚙️ பணிப்பாய்வு திருத்தம்', roles: ['Manager'] },
   { id: 'attendance', label: '🗓️ Attendance', labelTa: '🗓️ வருகைப் பதிவு', roles: ['Manager', 'Staff'] },
   { id: 'leave', label: '🌴 Leave', labelTa: '🌴 விடுப்பு', roles: ['Manager', 'Staff'] },
+  { id: 'attEntry', label: '🗂️ Attendance & Discipline Entry', labelTa: '🗂️ வருகை & ஒழுக்க பதிவு', roles: ['Manager'] },
+  { id: 'myAttEntries', label: '🗂️ My Attendance Entries', labelTa: '🗂️ எனது வருகை பதிவுகள்', roles: ['Staff'] },
   { id: 'myMemos', label: '📄 My Memos', labelTa: '📄 எனது மெமோக்கள்', roles: ['Staff'] },
   { id: 'myScore', label: '🎯 My Score', labelTa: '🎯 எனது மதிப்பெண்', roles: ['Staff'] },
   { id: 'appraisal', label: '🏆 Staff Appraisal', labelTa: '🏆 பணியாளர் மதிப்பீடு', roles: ['Manager'] },
   { id: 'scoreBreakdown', label: '🔍 Score Breakdown', labelTa: '🔍 மதிப்பெண் விவரம்', roles: ['Manager'] },
-  { id: 'attEntry', label: '🕘 Attendance & Discipline Entry', labelTa: '🕘 வருகை & ஒழுங்கு பதிவு', roles: ['Manager'] },
-  { id: 'attApproval', label: '🧾 Attendance Approval', labelTa: '🧾 வருகை ஒப்புதல்', roles: ['HR'] },
   { id: 'hrAppraisal', label: '🎖️ HR Appraisal', labelTa: '🎖️ HR மதிப்பீடு', roles: ['Manager', 'HR'] },
+  { id: 'attApproval', label: '✅ Attendance Approval', labelTa: '✅ வருகை ஒப்புதல்', roles: ['HR'] },
   { id: 'reports', label: '📁 Reports', labelTa: '📁 அறிக்கைகள்', roles: ['Manager'] },
   { id: 'masters', label: '⚙️ Master Data', labelTa: '⚙️ மூல தரவு', roles: ['Manager', 'HR'] },
   { id: 'loginAccounts', label: '🔑 Login Accounts', labelTa: '🔑 உள்நுழைவு கணக்குகள்', roles: ['HR'] },
@@ -2736,8 +2877,9 @@ function showView(id) {
   if (id === 'editWorkflow') loadWorkflowEditList();
   if (id === 'attendance') loadAttendance();
   if (id === 'leave') loadLeave();
-  if (id === 'attEntry') aeInitEntry();
-  if (id === 'attApproval') aaInit();
+  if (id === 'attEntry') aeInit();
+  if (id === 'attApproval') apInit();
+  if (id === 'myAttEntries') loadMyAttEntries();
   if (id === 'myMemos') loadMyMemos();
   if (id === 'myScore') loadMyScore();
   if (id === 'scoreBreakdown') loadScoreBreakdownStaffList();
@@ -5193,6 +5335,223 @@ function setHrTab(id) {
   if (id === 'hrAutoHR') { const _c = document.getElementById('autoHrOverrideCard'); if (_c) _c.style.display = (SESSION && SESSION.role === 'HR') ? 'block' : 'none'; }
 }
 
+// ===== MANAGER ATTENDANCE & DISCIPLINE ENTRY + HR APPROVAL (Dec 2026) ==============================================
+// The browser only COLLECTS and DISPLAYS. Every rule (who may enter / decide, department isolation, no self-approval, leave and
+// overlap conflicts, locked periods) is enforced again on the server; nothing here is trusted.
+const AE_STATUS_COLOR = { 'Pending Approval': '#b8860b', 'Approved': '#2e7d32', 'Rejected': '#c62828', 'Returned for Correction': '#5B3FA0', 'Withdrawn': '#6b5a4a', 'Voided': '#37474f' };
+const AE_STATUS_KEY = { 'Pending Approval': 'aeSPending', 'Approved': 'aeSApproved', 'Rejected': 'aeSRejected', 'Returned for Correction': 'aeSReturned', 'Withdrawn': 'aeSWithdrawn', 'Voided': 'aeSVoided' };
+const AE_TYPE_KEY = { 'Late': 'aeTLate', 'Early Leaving': 'aeTEarly', 'Permission': 'aeTPermission', 'Absent': 'aeTAbsent' };
+const AE_TYPES = ['Late', 'Early Leaving', 'Permission', 'Absent'];
+const AE_STATUSES = ['Pending Approval', 'Approved', 'Rejected', 'Returned for Correction', 'Withdrawn', 'Voided'];
+let aeDrafts = [], aeInited = false, aeListCache = [], aeCorrecting = null, apInited = false, apListCache = [];
+function aeStatusBadge(s) { return '<span style="color:' + (AE_STATUS_COLOR[s] || '#6b5a4a') + ';font-weight:700">' + escapeHtml(T(AE_STATUS_KEY[s] || 'aeSPending')) + '</span>'; }
+function aeTypeLabel(t) { return T(AE_TYPE_KEY[t] || 'aeTLate'); }
+function aeMin(v) { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function aeTimesText(e) {
+  if (e.type === 'Late' || e.type === 'Early Leaving') return escapeHtml((e.scheduledTime || '') + ' → ' + (e.actualTime || '')) + (e.durationMin != null ? ' (' + escapeHtml(e.durationMin) + ' min)' : '');
+  if (e.type === 'Permission') return escapeHtml((e.fromTime || '') + ' - ' + (e.toTime || '')) + (e.durationMin != null ? ' (' + escapeHtml(e.durationMin) + ' min)' : '');
+  return '<span style="color:#9a8b7a">-</span>';
+}
+function aeFillSelect(id, firstKey, values, labelFn) {
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = '<option value="">' + escapeHtml(T(firstKey)) + '</option>' + values.map(v => '<option value="' + escapeHtml(v.value) + '">' + escapeHtml(labelFn ? labelFn(v) : v.label) + '</option>').join('');
+}
+function aeYesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return localDateStr(d); }
+function aeInit() {
+  if (!SESSION) return;
+  if (!aeInited) {
+    aeInited = true;
+    document.getElementById('aeDate').value = aeYesterday();
+    document.getElementById('aeFFrom').value = ''; document.getElementById('aeFTo').value = '';
+    aeTypeChanged();
+  }
+  const staff = (MASTERS.staff || []).filter(s => s['Status'] !== 'Inactive' && s['Staff ID'] !== SESSION.staffId);
+  document.getElementById('aeStaffList').innerHTML = staff.map(s => '<label style="display:block;font-size:13px;padding:2px 0"><input type="checkbox" class="aeStaffChk" value="' + escapeHtml(s['Staff ID']) + '" data-name="' + escapeHtml(s['Staff Name']) + '"> ' + escapeHtml(s['Staff Name']) + ' (' + escapeHtml(s['Staff ID']) + ')</label>').join('') || '<div class="empty">-</div>';
+  aeFillSelect('aeFStaff', 'aeAllStaff', staff.map(s => ({ value: s['Staff ID'], label: s['Staff Name'] + ' (' + s['Staff ID'] + ')' })));
+  aeFillSelect('aeFType', 'aeAllTypes', AE_TYPES.map(t => ({ value: t })), v => aeTypeLabel(v.value));
+  aeFillSelect('aeFStatus', 'aeAllStatuses', AE_STATUSES.map(t => ({ value: t })), v => T(AE_STATUS_KEY[v.value]));
+  renderAeDrafts(); aeLoadMine();
+}
+function aeSelectAll(on) { document.querySelectorAll('.aeStaffChk').forEach(c => { c.checked = !!on; }); }
+function aeTypeChanged() {
+  const t = document.getElementById('aeType').value;
+  document.getElementById('aeRowSA').style.display = (t === 'Late' || t === 'Early Leaving') ? '' : 'none';
+  document.getElementById('aeRowFT').style.display = t === 'Permission' ? '' : 'none';
+  document.getElementById('aeSchedLbl').textContent = T(t === 'Early Leaving' ? 'aeSchedEnd' : 'aeSched');
+  document.getElementById('aeActualLbl').textContent = T(t === 'Early Leaving' ? 'aeActualLeave' : 'aeActual');
+  document.getElementById('aeSched').value = t === 'Early Leaving' ? '18:15' : '09:15';   // single-shift defaults (editable)
+  document.getElementById('aeActual').value = ''; document.getElementById('aeFrom').value = ''; document.getElementById('aeTo').value = '';
+  aeDurPreview();
+}
+function aeDurPreview() {
+  const t = document.getElementById('aeType').value; let d = null;
+  if (t === 'Late') { const s = aeMin(document.getElementById('aeSched').value), a = aeMin(document.getElementById('aeActual').value); if (s !== null && a !== null && a > s) d = a - s; }
+  if (t === 'Early Leaving') { const s = aeMin(document.getElementById('aeSched').value), a = aeMin(document.getElementById('aeActual').value); if (s !== null && a !== null && a < s) d = s - a; }
+  if (t === 'Permission') { const f = aeMin(document.getElementById('aeFrom').value), o = aeMin(document.getElementById('aeTo').value); if (f !== null && o !== null && o > f) d = o - f; }
+  document.getElementById('aeDur').textContent = d !== null ? T('aeDuration') + ': ' + d + ' min' : '';
+}
+function aeAddToList() {
+  const type = document.getElementById('aeType').value, date = document.getElementById('aeDate').value, reason = document.getElementById('aeReason').value.trim();
+  const picked = Array.from(document.querySelectorAll('.aeStaffChk')).filter(c => c.checked);
+  if (!date) { toast(T('aeNeedDate')); return; }
+  if (!picked.length) { toast(T('aeNeedStaff')); return; }
+  if (reason.length < 5) { toast(T('aeNeedReason')); return; }
+  const base = { date, entryType: type, reason, managerRemarks: document.getElementById('aeRemarks').value.trim(), scheduledTime: '', actualTime: '', fromTime: '', toTime: '' };
+  if (type === 'Late' || type === 'Early Leaving') { base.scheduledTime = document.getElementById('aeSched').value; base.actualTime = document.getElementById('aeActual').value; if (aeMin(base.scheduledTime) === null || aeMin(base.actualTime) === null) { toast(T('aeNeedTimes')); return; } }
+  if (type === 'Permission') { base.fromTime = document.getElementById('aeFrom').value; base.toTime = document.getElementById('aeTo').value; if (aeMin(base.fromTime) === null || aeMin(base.toTime) === null) { toast(T('aeNeedTimes')); return; } }
+  picked.forEach(c => aeDrafts.push(Object.assign({}, base, { staffId: c.value, staffName: c.dataset.name })));
+  aeSelectAll(false); document.getElementById('aeSelAll').checked = false; renderAeDrafts();
+}
+function renderAeDrafts() {
+  const tb = document.querySelector('#aeDraftTable tbody'); if (!tb) return;
+  tb.innerHTML = aeDrafts.map((d, i) => '<tr><td>' + escapeHtml(d.staffName) + ' (' + escapeHtml(d.staffId) + ')</td><td>' + escapeHtml(d.date) + '</td><td>' + escapeHtml(aeTypeLabel(d.entryType)) + '</td><td>' + aeTimesText({ type: d.entryType, scheduledTime: d.scheduledTime, actualTime: d.actualTime, fromTime: d.fromTime, toTime: d.toTime }) + '</td><td>' + escapeHtml(d.reason) + '</td><td><button class="btn btn-outline btn-sm" data-i="' + i + '">' + escapeHtml(T('aeRemove')) + '</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">-</td></tr>';
+  tb.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => { aeDrafts.splice(Number(b.dataset.i), 1); renderAeDrafts(); }; });
+}
+async function aeSubmit() {
+  if (!aeDrafts.length) { toast(T('aeNothingToSubmit')); return; }
+  const btn = document.getElementById('aeSubmitBtn'); btn.disabled = true;
+  try {
+    const r = await callApi('submitAttendanceEntries', { entries: aeDrafts.map(d => ({ staffId: d.staffId, date: d.date, entryType: d.entryType, scheduledTime: d.scheduledTime, actualTime: d.actualTime, fromTime: d.fromTime, toTime: d.toTime, reason: d.reason, managerRemarks: d.managerRemarks })) });
+    toast(T('aeSubmitted').replace('{n}', r.count)); aeDrafts = []; renderAeDrafts(); aeLoadMine();
+  } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+}
+async function aeLoadMine() {
+  if (!SESSION) return;
+  const p = {}; [['aeFStaff', 'staffId'], ['aeFFrom', 'from'], ['aeFTo', 'to'], ['aeFType', 'type'], ['aeFStatus', 'status']].forEach(([id, k]) => { const v = document.getElementById(id).value; if (v) p[k] = v; });
+  let d; try { d = await callApi('getAttendanceEntries', p); } catch (e) { toast(e.message); return; }
+  aeListCache = d.entries || [];
+  const tb = document.querySelector('#aeMyTable tbody');
+  tb.innerHTML = aeListCache.map(e => {
+    const canWithdraw = e.status === 'Pending Approval' || e.status === 'Returned for Correction';
+    const canCorrect = e.status === 'Returned for Correction' || (e.status === 'Approved' && e.hasEffective);
+    return '<tr><td>' + escapeHtml(e.entryId) + (e.version > 1 ? ' v' + escapeHtml(e.version) : '') + '</td><td>' + escapeHtml(e.staffName) + '</td><td>' + escapeHtml(e.date) + '</td><td>' + escapeHtml(aeTypeLabel(e.type)) + '</td><td>' + aeTimesText(e) + '</td><td>' + escapeHtml(e.reason) + '</td><td>' + aeStatusBadge(e.status) + '</td><td>' + escapeHtml(e.decisionNote || '') + '</td><td>' +
+      '<button class="btn btn-outline btn-sm" data-h="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeHistory')) + '</button> ' +
+      (canCorrect ? '<button class="btn btn-outline btn-sm" data-c="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeCorrect')) + '</button> ' : '') +
+      (canWithdraw ? '<button class="btn btn-outline btn-sm" data-w="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeWithdraw')) + '</button>' : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="empty">-</td></tr>';
+  tb.querySelectorAll('button[data-h]').forEach(b => { b.onclick = () => aeShowHistory(b.dataset.h, 'aeHistoryCard', 'aeHistoryTable'); });
+  tb.querySelectorAll('button[data-c]').forEach(b => { b.onclick = () => aeOpenCorrect(b.dataset.c); });
+  tb.querySelectorAll('button[data-w]').forEach(b => { b.onclick = () => aeWithdraw(b.dataset.w); });
+}
+async function aeShowHistory(entryId, cardId, tableId) {
+  let rows; try { rows = await callApi('getAttendanceEntryHistory', { entryId }); } catch (e) { toast(e.message); return; }
+  if (!Array.isArray(rows)) rows = [];
+  document.getElementById(cardId).style.display = 'block';
+  document.querySelector('#' + tableId + ' tbody').innerHTML = rows.map(r => '<tr><td>v' + escapeHtml(r.version) + '.' + escapeHtml(r.seq) + '</td><td>' + escapeHtml(r.action) + '</td><td>' + aeStatusBadge(r.status) + '</td><td>' + aeTimesText({ type: r.type, scheduledTime: r.scheduledTime, actualTime: r.actualTime, fromTime: r.fromTime, toTime: r.toTime, durationMin: r.durationMin === '' ? null : r.durationMin }) + '</td><td>' + escapeHtml(r.reason) + '</td><td>' + escapeHtml(r.decidedBy || r.enteredBy) + '</td><td>' + escapeHtml(r.decidedOn || r.enteredOn) + '</td><td>' + escapeHtml(r.decisionNote || '') + '</td></tr>').join('');
+  document.getElementById(cardId).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function aeWithdraw(entryId) {
+  if (!confirm(T('aeConfirmWithdraw'))) return;
+  try { await callApi('withdrawAttendanceEntry', { entryId }); toast(T('aeWithdrawn')); } catch (e) { toast(e.message); return; }
+  aeLoadMine();
+}
+function aeOpenCorrect(entryId) {
+  const e = aeListCache.find(x => x.entryId === entryId); if (!e) return;
+  aeCorrecting = e;
+  document.getElementById('aeCorrectCard').style.display = 'block';
+  document.getElementById('aeCorrectId').textContent = e.entryId + ' - ' + e.staffName + ' - ' + aeTypeLabel(e.type);
+  document.getElementById('aeCDate').value = e.date;
+  const sa = (e.type === 'Late' || e.type === 'Early Leaving'), ft = e.type === 'Permission';
+  ['aeCSA', 'aeCSA2'].forEach(id => { document.getElementById(id).style.display = sa ? '' : 'none'; });
+  ['aeCFT', 'aeCFT2'].forEach(id => { document.getElementById(id).style.display = ft ? '' : 'none'; });
+  document.getElementById('aeCSched').value = e.scheduledTime || ''; document.getElementById('aeCActual').value = e.actualTime || '';
+  document.getElementById('aeCFrom').value = e.fromTime || ''; document.getElementById('aeCTo').value = e.toTime || '';
+  document.getElementById('aeCReason').value = e.reason || ''; document.getElementById('aeCRemarks').value = e.managerRemarks || '';
+  document.getElementById('aeCorrectCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function aeSubmitCorrection() {
+  if (!aeCorrecting) return;
+  const p = { entryId: aeCorrecting.entryId, date: document.getElementById('aeCDate').value, scheduledTime: document.getElementById('aeCSched').value, actualTime: document.getElementById('aeCActual').value,
+    fromTime: document.getElementById('aeCFrom').value, toTime: document.getElementById('aeCTo').value, reason: document.getElementById('aeCReason').value.trim(), managerRemarks: document.getElementById('aeCRemarks').value.trim() };
+  try { await callApi('correctAttendanceEntry', p); toast(T('aeCorrected')); } catch (e) { toast(e.message); return; }
+  document.getElementById('aeCorrectCard').style.display = 'none'; aeCorrecting = null; aeLoadMine();
+}
+// ----- Staff: read-only view of own entries (server forces staffId = self) -----
+async function loadMyAttEntries() {
+  if (!SESSION) return;
+  let d; try { d = await callApi('getAttendanceEntries', {}); } catch (e) { toast(e.message); return; }
+  document.querySelector('#myAttTable tbody').innerHTML = (d.entries || []).map(e => '<tr><td>' + escapeHtml(e.date) + '</td><td>' + escapeHtml(aeTypeLabel(e.type)) + '</td><td>' + aeTimesText(e) + '</td><td>' + escapeHtml(e.reason) + '</td><td>' + aeStatusBadge(e.status) + '</td><td>' + escapeHtml(e.decisionNote || '') + '</td></tr>').join('') || '<tr><td colspan="6" class="empty">-</td></tr>';
+}
+// ----- HR approval dashboard -----
+function apParams() {
+  const p = { section: document.getElementById('apSection').value };
+  [['apFrom', 'from'], ['apTo', 'to'], ['apStaff', 'staffId'], ['apType', 'type'], ['apStatus', 'status']].forEach(([id, k]) => { const v = document.getElementById(id).value; if (v) p[k] = v; });
+  return p;
+}
+function apInit() {
+  if (!SESSION) return;
+  if (!apInited) {
+    apInited = true;
+    const now = new Date(); document.getElementById('apFrom').value = localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)); document.getElementById('apTo').value = localDateStr(now);
+    try { hrFillSectionDropdown(); const src = document.getElementById('hrSection'), dst = document.getElementById('apSection'); if (src && dst) dst.innerHTML = src.innerHTML; } catch (e) { /* section list is filled by the shared HR helper */ }
+    aeFillSelect('apType', 'aeAllTypes', AE_TYPES.map(t => ({ value: t })), v => aeTypeLabel(v.value));
+    aeFillSelect('apStatus', 'aeAllStatuses', AE_STATUSES.map(t => ({ value: t })), v => T(AE_STATUS_KEY[v.value]));
+    document.getElementById('apStatus').value = 'Pending Approval';
+    aeFillSelect('apStaff', 'aeAllStaff', (MASTERS.staff || []).filter(s => s['Status'] !== 'Inactive').map(s => ({ value: s['Staff ID'], label: s['Staff Name'] + ' (' + s['Staff ID'] + ')' })));
+  }
+  apLoad(); apLoadManagerLeaves();
+}
+async function apLoad() {
+  if (!document.getElementById('apSection').value) { toast(T('apPickSection')); return; }
+  const p = apParams(); let d, dash;
+  try { [d, dash] = await Promise.all([callApi('getAttendanceEntries', hrActorParams(p)), callApi('getAttendanceEntryDashboard', hrActorParams({ section: p.section, from: p.from, to: p.to }))]); } catch (e) { toast(e.message); return; }
+  apListCache = d.entries || [];
+  document.getElementById('apCounts').innerHTML = AE_STATUSES.map(s => '<span style="border:1px solid #d9c9b8;border-radius:16px;padding:3px 10px;font-size:12px">' + aeStatusBadge(s) + ': <strong>' + escapeHtml((dash.byStatus || {})[s] || 0) + '</strong></span>').join('') + (dash.oldestPendingDays !== null ? '<span style="font-size:12px;color:#8a6d1d">' + escapeHtml(T('apOldest')) + ': ' + escapeHtml(dash.oldestPendingDays) + ' d</span>' : '');
+  const tb = document.querySelector('#apTable tbody');
+  tb.innerHTML = apListCache.map(e => {
+    const pend = e.status === 'Pending Approval';
+    return '<tr><td>' + (pend ? '<input type="checkbox" class="apChk" value="' + escapeHtml(e.entryId) + '">' : '') + '</td><td>' + escapeHtml(e.entryId) + (e.version > 1 ? ' v' + escapeHtml(e.version) : '') + '</td><td>' + escapeHtml(e.staffName) + ' (' + escapeHtml(e.staffId) + ')</td><td>' + escapeHtml(e.date) + '</td><td>' + escapeHtml(aeTypeLabel(e.type)) + '</td><td>' + aeTimesText(e) + '</td><td>' + escapeHtml(e.reason) + (e.managerRemarks ? '<br><small>' + escapeHtml(e.managerRemarks) + '</small>' : '') + '</td><td>' + escapeHtml(e.enteredBy) + '</td><td>' + aeStatusBadge(e.status) + (e.hasEffective && !e.effective ? '<br><small>' + escapeHtml(T('apOldStillCounts')) + '</small>' : '') + '</td><td>' +
+      (pend ? '<button class="btn btn-brown btn-sm" data-d="Approve" data-id="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apApprove')) + '</button> <button class="btn btn-outline btn-sm" data-d="Reject" data-id="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apReject')) + '</button> <button class="btn btn-outline btn-sm" data-d="Return" data-id="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apReturn')) + '</button> ' : '') +
+      (e.status === 'Approved' && e.effective ? '<button class="btn btn-outline btn-sm" data-v="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apVoid')) + '</button> ' : '') +
+      '<button class="btn btn-outline btn-sm" data-h="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeHistory')) + '</button></td></tr>';
+  }).join('') || '<tr><td colspan="10" class="empty">-</td></tr>';
+  tb.querySelectorAll('button[data-d]').forEach(b => { b.onclick = () => apDecide(b.dataset.id, b.dataset.d); });
+  tb.querySelectorAll('button[data-v]').forEach(b => { b.onclick = () => apVoid(b.dataset.v); });
+  tb.querySelectorAll('button[data-h]').forEach(b => { b.onclick = () => aeShowHistory(b.dataset.h, 'apHistoryCard', 'apHistoryTable'); });
+}
+function apNoteValue(required) {
+  const n = document.getElementById('apNote').value.trim();
+  if (required && n.length < 10) { toast(T('apNeedNote')); return null; }
+  return n;
+}
+async function apDecide(entryId, decision) {
+  const note = apNoteValue(decision !== 'Approve'); if (note === null) return;
+  try { await callApi('decideAttendanceEntry', hrActorParams({ entryId, decision, note })); toast(T('apDecided')); document.getElementById('apNote').value = ''; } catch (e) { toast(e.message); return; }
+  apLoad();
+}
+async function apVoid(entryId) {
+  const note = apNoteValue(true); if (note === null) return;
+  if (!confirm(T('apConfirmVoid'))) return;
+  try { await callApi('voidAttendanceEntry', hrActorParams({ entryId, note })); toast(T('apDecided')); document.getElementById('apNote').value = ''; } catch (e) { toast(e.message); return; }
+  apLoad();
+}
+async function apBatchApprove() {
+  const ids = Array.from(document.querySelectorAll('.apChk')).filter(c => c.checked).map(c => c.value);
+  if (!ids.length) { toast(T('apNothingSelected')); return; }
+  let r; try { r = await callApi('decideAttendanceEntries', hrActorParams({ entryIds: ids, decision: 'Approve', note: document.getElementById('apNote').value.trim() })); } catch (e) { toast(e.message); return; }
+  toast(T('apBatchDone').replace('{ok}', r.approved).replace('{bad}', r.failed));
+  document.getElementById('apBatchResult').innerHTML = r.results.filter(x => !x.ok).map(x => '<div style="color:#c62828">' + escapeHtml(x.entryId) + ': ' + escapeHtml(x.error) + '</div>').join('');
+  apLoad();
+}
+async function apRecon() {
+  const p = apParams(); if (!p.section) { toast(T('apPickSection')); return; }
+  let d; try { d = await callApi('getAttendanceEntryReconciliation', hrActorParams({ section: p.section, from: p.from || localDateStr(new Date()), to: p.to || localDateStr(new Date()) })); } catch (e) { toast(e.message); return; }
+  const L = [['registerWithoutApprovedEntry', 'apRcRegNoEntry'], ['approvedEntryWithoutRegister', 'apRcEntryNoReg'], ['leaveConflicts', 'apRcLeave'], ['duplicateApproved', 'apRcDup'], ['coveredByPermission', 'apRcCovered'], ['unapprovedEntries', 'apRcOpen']];
+  document.getElementById('apReconCard').style.display = 'block';
+  document.getElementById('apReconBody').innerHTML = L.map(([k, lk]) => '<div style="margin:6px 0"><strong>' + escapeHtml(T(lk)) + ': ' + escapeHtml((d.summary || {})[k] || 0) + '</strong>' + ((d.details[k] || []).slice(0, 15).map(x => '<div style="font-size:12px;color:#6b5a4a">' + escapeHtml(Object.keys(x).map(f => f + ': ' + (Array.isArray(x[f]) ? x[f].join('/') : x[f])).join(' | ')) + '</div>').join('')) + '</div>').join('');
+}
+function apExport() {
+  if (!apListCache.length) { toast(T('runApprFirst')); return; }
+  exportXlsx(apListCache.map(e => ({ 'Entry ID': e.entryId, Version: e.version, Staff: e.staffName, 'Staff ID': e.staffId, Department: e.department, Date: e.date, Type: e.type, Scheduled: e.scheduledTime, Actual: e.actualTime, From: e.fromTime, To: e.toTime, 'Duration Min': e.durationMin === null ? '' : e.durationMin, Reason: e.reason, 'Manager Remarks': e.managerRemarks, 'Entered By': e.enteredBy, 'Entered On': e.enteredOn, Status: e.status, 'Decided By': e.decidedBy, 'Decided On': e.decidedOn, 'Decision Note': e.decisionNote })), 'Attendance_Entries_' + (document.getElementById('apSection').value || 'all') + '.xlsx');
+}
+async function apLoadManagerLeaves() {
+  let rows; try { rows = await callApi('getManagerLeavesForHR', hrActorParams({})); } catch (e) { return; }
+  if (!Array.isArray(rows)) rows = [];
+  const tb = document.querySelector('#apMgrLeaveTable tbody');
+  tb.innerHTML = (rows || []).map(l => '<tr><td>' + escapeHtml(l.staffName) + ' (' + escapeHtml(l.staffId) + ')</td><td>' + escapeHtml(l.from) + '</td><td>' + escapeHtml(l.to) + '</td><td>' + escapeHtml(l.type || '') + '</td><td>' + escapeHtml(l.reason || '') + '</td><td><button class="btn btn-brown btn-sm" data-l="' + escapeHtml(l.leaveId) + '" data-dec="Approved">' + escapeHtml(T('apApprove')) + '</button> <button class="btn btn-outline btn-sm" data-l="' + escapeHtml(l.leaveId) + '" data-dec="Rejected">' + escapeHtml(T('apReject')) + '</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">' + escapeHtml(T('apNoMgrLeave')) + '</td></tr>';
+  tb.querySelectorAll('button[data-l]').forEach(b => { b.onclick = async () => { try { await callApi('decideLeave', hrActorParams({ leaveId: b.dataset.l, decision: b.dataset.dec })); toast(T('apDecided')); } catch (e) { toast(e.message); return; } apLoadManagerLeaves(); }; });
+}
+
 // ===== AUTOMATIC HR (Dec 2026, TEST-ONLY) ==========================================================
 let lastAutoHR = null, autoOvTarget = null;
 let lastCmp = null;
@@ -7259,214 +7618,6 @@ function fmtDate(d) {
   const dd = String(dt.getDate()).padStart(2, '0');
   const mm = String(dt.getMonth() + 1).padStart(2, '0');
   return `${dd}-${mm}-${dt.getFullYear()}`;
-}
-
-/* =====================================================================================================
-   Dec 2026 - Manager Attendance Entry + HR Approval screens.
-   All rules are enforced on the server; this page only collects input and shows results.
-   Every value from the server is passed through escapeHtml() before it is shown.
-   ===================================================================================================== */
-const AE_TYPES = ['Late Arrival', 'Early Leaving', 'Permission', 'Absent'];
-const AE_TA = {
-  'Attendance & Discipline Entry': 'வருகை & ஒழுங்கு பதிவு', 'Attendance Approval': 'வருகை ஒப்புதல்',
-  'Add row': '+ வரி சேர்', 'Submit to HR': 'HR-க்கு அனுப்பு', 'Approve': 'ஒப்புதல்', 'Reject': 'நிராகரி', 'Return': 'திருப்பி அனுப்பு', 'History': 'வரலாறு',
-  'Withdraw': 'திரும்பப் பெறு', 'Correct & resubmit': 'திருத்தி மீண்டும் அனுப்பு'
-};
-function aeT(s) { return (CURRENT_LANG === 'ta' && AE_TA[s]) ? AE_TA[s] : s; }
-function aeFriendly(e) { return String((e && e.message) || e || 'Something went wrong').replace(/^Error:\s*/, ''); }
-function aeDetails(o) {
-  if (o.type === 'Late Arrival') return escapeHtml(o.scheduledTime + ' → ' + o.actualTime + ' (' + o.durationMin + ' min)');
-  if (o.type === 'Early Leaving') return escapeHtml(o.scheduledTime + ' → ' + o.actualTime + ' (' + o.durationMin + ' min)');
-  if (o.type === 'Permission') return escapeHtml(o.fromTime + ' – ' + o.toTime + ' (' + o.durationMin + ' min)');
-  return 'Full day';
-}
-function aeTodayStr() { return localDateStr(new Date()); }
-
-/* ---------- Manager page ---------- */
-let AE_EDIT = null;   // {eventId} while correcting a Returned entry
-function aeStaffOptions() {
-  const me = SESSION && SESSION.staffId;
-  return '<option value="">-- Staff --</option>' + (MASTERS.staff || []).filter(s => s['Status'] !== 'Inactive' && s['Staff ID'] !== me)
-    .map(s => `<option value="${escapeHtml(s['Staff ID'])}">${escapeHtml(s['Staff Name'])}</option>`).join('');
-}
-function aeRowHtml(i) {
-  return `<div class="ae-row card" data-i="${i}" style="margin:0 0 8px;padding:10px">
-    <div class="form-row">
-      <div><label>Staff</label><select class="ae-staff">${aeStaffOptions()}</select></div>
-      <div><label>Date</label><input type="date" class="ae-date" max="${aeTodayStr()}" value="${aeTodayStr()}"></div>
-      <div><label>Type</label><select class="ae-type" onchange="aeTypeChanged(this)">${AE_TYPES.map(t => `<option>${t}</option>`).join('')}</select></div>
-    </div>
-    <div class="form-row ae-times"></div>
-    <div class="form-row"><div style="grid-column:1/-1"><label>Reason (min 10 characters)</label><input type="text" class="ae-reason" maxlength="500"></div></div>
-    <button class="btn" style="font-size:12px" onclick="aeRemoveRow(this)">Remove row</button>
-  </div>`;
-}
-function aeTypeChanged(sel) {
-  const row = sel.closest('.ae-row'), box = row.querySelector('.ae-times'), t = sel.value;
-  if (t === 'Late Arrival') box.innerHTML = '<div><label>Scheduled</label><input type="time" class="ae-sch" value="09:15"></div><div><label>Actual arrival</label><input type="time" class="ae-act"></div>';
-  else if (t === 'Early Leaving') box.innerHTML = '<div><label>Scheduled</label><input type="time" class="ae-sch" value="18:15"></div><div><label>Actual leaving</label><input type="time" class="ae-act"></div>';
-  else if (t === 'Permission') box.innerHTML = '<div><label>From</label><input type="time" class="ae-from"></div><div><label>To</label><input type="time" class="ae-to"></div>';
-  else box.innerHTML = '<div style="grid-column:1/-1;font-size:13px">Full-day absence. An Absent entry cannot be combined with other entries for the same day.</div>';
-}
-function aeAddRow() {
-  const host = document.getElementById('aeRows'), n = host.querySelectorAll('.ae-row').length;
-  if (n >= 50) { toast('Maximum 50 rows per submission'); return; }
-  host.insertAdjacentHTML('beforeend', aeRowHtml(n));
-  aeTypeChanged(host.lastElementChild.querySelector('.ae-type'));
-}
-function aeRemoveRow(btn) {
-  const host = document.getElementById('aeRows');
-  btn.closest('.ae-row').remove();
-  if (!host.querySelector('.ae-row')) aeAddRow();
-}
-function aeReadRow(row) {
-  const v = c => { const el = row.querySelector(c); return el ? el.value : ''; };
-  return { staffId: v('.ae-staff'), date: v('.ae-date'), type: v('.ae-type'), scheduledTime: v('.ae-sch'), actualTime: v('.ae-act'), fromTime: v('.ae-from'), toTime: v('.ae-to'), reason: v('.ae-reason').trim() };
-}
-function aeInitEntry() {
-  document.getElementById('aeTitle').textContent = aeT('Attendance & Discipline Entry');
-  document.getElementById('aeAddRowBtn').textContent = aeT('Add row');
-  document.getElementById('aeSubmitBtn').textContent = aeT('Submit to HR');
-  if (!document.querySelector('#aeRows .ae-row') && !AE_EDIT) aeAddRow();
-  aeLoadMine();
-}
-async function aeSubmit() {
-  const rows = Array.from(document.querySelectorAll('#aeRows .ae-row')).map(aeReadRow);
-  for (let i = 0; i < rows.length; i++) {
-    if (!rows[i].staffId) { toast('Row ' + (i + 1) + ': select a staff member'); return; }
-    if (rows[i].reason.length < 10) { toast('Row ' + (i + 1) + ': reason needs at least 10 characters'); return; }
-  }
-  const btn = document.getElementById('aeSubmitBtn'); btn.disabled = true;
-  try {
-    if (AE_EDIT) {
-      await callApi('resubmitAttendanceEvent', Object.assign({ eventId: AE_EDIT.eventId }, rows[0]));
-      toast('Corrected entry sent to HR');
-      aeCancelEdit(true);
-    } else {
-      const r = await callApi('submitAttendanceEvents', { events: rows });
-      toast((r && r.events ? r.events.length : rows.length) + ' entr' + (rows.length === 1 ? 'y' : 'ies') + ' sent to HR');
-      document.getElementById('aeRows').innerHTML = ''; aeAddRow();
-    }
-    aeLoadMine();
-  } catch (e) { toast(aeFriendly(e)); }   // server message names the row and the rule that failed; nothing was saved
-  finally { btn.disabled = false; }
-}
-async function aeLoadMine() {
-  const tb = document.querySelector('#aeMineTable tbody'); if (!tb) return;
-  try {
-    const st = document.getElementById('aeMyStatus').value;
-    const list = await callApi('getMyAttendanceEvents', st ? { status: st } : { status: 'All' });
-    tb.innerHTML = (list || []).sort((a, b) => String(b.date).localeCompare(String(a.date))).map(o => `<tr>
-      <td>${escapeHtml(o.eventId)} v${escapeHtml(o.version)}</td><td>${escapeHtml(o.date)}</td><td>${escapeHtml(o.staffName)}</td><td>${escapeHtml(o.type)}</td>
-      <td>${aeDetails(o)}<div style="font-size:12px;color:#666">${escapeHtml(o.reason)}</div></td><td>${escapeHtml(o.status)}</td><td>${escapeHtml(o.decisionRemarks || '')}</td>
-      <td>${o.canResubmit ? `<button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aeStartCorrect(this.dataset.id)">${aeT('Correct & resubmit')}</button>` : ''}
-          ${o.canWithdraw ? `<button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aeWithdraw(this.dataset.id)">${aeT('Withdraw')}</button>` : ''}
-          <button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aeShowHistory(this.dataset.id,'mine')">${aeT('History')}</button></td></tr>`).join('') || '<tr><td colspan="8">No entries</td></tr>';
-    window._aeMine = list || [];
-  } catch (e) { toast(aeFriendly(e)); }
-}
-function aeStartCorrect(id) {
-  const o = (window._aeMine || []).find(x => x.eventId === id); if (!o) return;
-  AE_EDIT = { eventId: id };
-  const host = document.getElementById('aeRows'); host.innerHTML = ''; aeAddRow();
-  const row = host.querySelector('.ae-row');
-  row.querySelector('.ae-staff').innerHTML = `<option value="${escapeHtml(o.staffId)}">${escapeHtml(o.staffName)}</option>`; row.querySelector('.ae-staff').disabled = true;
-  row.querySelector('.ae-date').value = o.date; row.querySelector('.ae-date').disabled = true;
-  row.querySelector('.ae-type').value = o.type; row.querySelector('.ae-type').disabled = true; aeTypeChanged(row.querySelector('.ae-type'));
-  const set = (c, v) => { const el = row.querySelector(c); if (el) el.value = v || ''; };
-  set('.ae-sch', o.scheduledTime); set('.ae-act', o.actualTime); set('.ae-from', o.fromTime); set('.ae-to', o.toTime); set('.ae-reason', o.reason);
-  document.getElementById('aeEditBanner').style.display = ''; document.getElementById('aeEditBanner').textContent = 'Correcting ' + o.eventId + ' — HR asked: ' + (o.decisionRemarks || '');
-  document.getElementById('aeAddRowBtn').style.display = 'none'; document.getElementById('aeCancelEditBtn').style.display = '';
-  row.scrollIntoView({ behavior: 'smooth' });
-}
-function aeCancelEdit(done) {
-  AE_EDIT = null;
-  document.getElementById('aeEditBanner').style.display = 'none'; document.getElementById('aeAddRowBtn').style.display = ''; document.getElementById('aeCancelEditBtn').style.display = 'none';
-  document.getElementById('aeRows').innerHTML = ''; aeAddRow();
-}
-async function aeWithdraw(id) {
-  const reason = prompt('Why are you withdrawing this entry? (min 10 characters)'); if (reason === null) return;
-  if (reason.trim().length < 10) { toast('Reason needs at least 10 characters'); return; }
-  try { await callApi('withdrawAttendanceEvent', { eventId: id, reason: reason.trim() }); toast('Entry withdrawn'); aeLoadMine(); } catch (e) { toast(aeFriendly(e)); }
-}
-
-/* ---------- history (both roles) ---------- */
-async function aeShowHistory(id, who) {
-  try {
-    const params = { eventId: id }; if (who === 'hr') params.section = document.getElementById('aaSection').value;
-    const h = await callApi('getAttendanceEventHistory', params);
-    const html = (h.history || []).map(x => `<div style="border-left:3px solid #8d6e63;padding:2px 8px;margin:4px 0"><b>${escapeHtml(x.action)}</b> v${escapeHtml(x.version)} · ${escapeHtml(x.fromStatus || '—')} → ${escapeHtml(x.toStatus)} · ${escapeHtml(x.actor)} (${escapeHtml(x.role)}) · ${escapeHtml(String(x.actedOn).slice(0, 19).replace('T', ' '))}<div style="font-size:12px">${escapeHtml(x.remarks || '')}</div></div>`).join('');
-    const warn = h.chainBrokenAt ? `<div style="background:#ffebee;border:1px solid #ef9a9a;padding:6px;border-radius:6px;margin-bottom:6px"><b>Integrity warning:</b> history record ${escapeHtml(h.chainBrokenAt)} no longer matches its fingerprint. Report to the system owner.</div>` : '';
-    if (who === 'hr') {
-      document.getElementById('aaHistoryCard').style.display = ''; document.getElementById('aaHistoryTitle').textContent = 'History — ' + id; document.getElementById('aaHistoryBody').innerHTML = warn + html;
-      document.getElementById('aaHistoryCard').scrollIntoView({ behavior: 'smooth' });
-    } else { alert((h.history || []).map(x => x.action + ' v' + x.version + ' · ' + x.toStatus + ' · ' + x.actor + (x.remarks ? ' · ' + x.remarks : '')).join('\n') || 'No history'); }
-  } catch (e) { toast(aeFriendly(e)); }
-}
-
-/* ---------- HR page ---------- */
-function aaInit() {
-  const el = document.getElementById('aaSection');
-  if (!el.options.length) {
-    let names = (MASTERS.sections || []).map(x => String(x['Section Name']).trim()).filter(Boolean);
-    if (names.indexOf('Stores') === -1) names.unshift('Stores');
-    el.innerHTML = '<option value="">-- Select Section --</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-  }
-  aaLoad();
-}
-async function aaLoad() {
-  const tb = document.querySelector('#aaTable tbody'); const sec = document.getElementById('aaSection').value;
-  if (!sec) { tb.innerHTML = '<tr><td colspan="10">Select a Section</td></tr>'; document.getElementById('aaCounts').textContent = ''; return; }
-  try {
-    const r = await callApi('getAttendanceEventsForApproval', { section: sec, status: document.getElementById('aaStatus').value, type: document.getElementById('aaType').value, from: document.getElementById('aaFrom').value, to: document.getElementById('aaTo').value });
-    window._aaList = r.events || [];
-    document.getElementById('aaCounts').textContent = Object.keys(r.counts || {}).map(k => k + ': ' + r.counts[k]).join('  ·  ');
-    tb.innerHTML = window._aaList.map(o => {
-      const pend = o.status === 'Pending HR';
-      const w = (o.warnings || []).map(x => `<div style="color:#b26a00;font-size:12px">⚠ ${escapeHtml(x.text || x.code)}</div>`).join('');
-      return `<tr><td>${pend ? `<input type="checkbox" class="aa-chk" value="${escapeHtml(o.eventId)}" ${(o.warnings || []).length ? 'disabled' : ''}>` : ''}</td>
-        <td>${escapeHtml(o.eventId)} v${escapeHtml(o.version)}</td><td>${escapeHtml(o.date)}</td><td>${escapeHtml(o.staffName)}${o.managerSubject ? ' <span title="Decided by HR1 only">(Manager)</span>' : ''}</td><td>${escapeHtml(o.type)}</td>
-        <td>${aeDetails(o)}</td><td>${escapeHtml(o.reason)}</td><td>${w}</td><td>${escapeHtml(o.status)}</td>
-        <td>${pend ? `<button class="btn btn-brown" data-id="${escapeHtml(o.eventId)}" onclick="aaDecide(this.dataset.id,'Approved')">${aeT('Approve')}</button>
-          <button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aaDecide(this.dataset.id,'Rejected')">${aeT('Reject')}</button>
-          <button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aaDecide(this.dataset.id,'Returned')">${aeT('Return')}</button>` : ''}
-          ${o.status === 'Approved' ? `<button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aaRevise(this.dataset.id)">Request revision</button>` : ''}
-          <button class="btn" data-id="${escapeHtml(o.eventId)}" onclick="aeShowHistory(this.dataset.id,'hr')">${aeT('History')}</button></td></tr>`;
-    }).join('') || '<tr><td colspan="10">No entries</td></tr>';
-  } catch (e) { toast(aeFriendly(e)); }
-}
-async function aaDecide(id, decision) {
-  const sec = document.getElementById('aaSection').value;
-  let remarks = '';
-  if (decision !== 'Approved') {
-    const r = prompt((decision === 'Rejected' ? 'Reason for rejecting' : 'What should the Manager correct?') + ' (min 10 characters)'); if (r === null) return;
-    if (r.trim().length < 10) { toast('Remarks need at least 10 characters'); return; }
-    remarks = r.trim();
-  }
-  try {
-    let res;
-    try { res = await callApi('decideAttendanceEvent', { eventId: id, decision: decision, remarks: remarks, section: sec }); }
-    catch (e) {
-      if (/^CONFIRM_REQUIRED/.test(aeFriendly(e))) {
-        if (!confirm(aeFriendly(e).replace(/^CONFIRM_REQUIRED:\s*/, '') + '\n\nApprove anyway?')) return;
-        res = await callApi('decideAttendanceEvent', { eventId: id, decision: decision, remarks: remarks, section: sec, confirm: true });
-      } else throw e;
-    }
-    toast(decision + ' — ' + id); aaLoad();
-  } catch (e) { toast(aeFriendly(e)); }
-}
-async function aaBulkApprove() {
-  const ids = Array.from(document.querySelectorAll('.aa-chk:checked')).map(c => c.value);
-  if (!ids.length) { toast('Tick the entries to approve'); return; }
-  try {
-    const r = await callApi('decideAttendanceEvents', { items: ids.map(id => ({ eventId: id })), section: document.getElementById('aaSection').value });
-    toast((r.approved || []).length + ' approved, ' + (r.skipped || []).length + ' skipped'); aaLoad();
-  } catch (e) { toast(aeFriendly(e)); }
-}
-async function aaRevise(id) {
-  const r = prompt('Why does this approved entry need a correction? (min 10 characters). The approved version keeps counting until a corrected one is approved.'); if (r === null) return;
-  if (r.trim().length < 10) { toast('Reason needs at least 10 characters'); return; }
-  try { await callApi('requestAttendanceEventRevision', { eventId: id, reason: r.trim(), section: document.getElementById('aaSection').value }); toast('Sent back to the Manager for correction'); aaLoad(); } catch (e) { toast(aeFriendly(e)); }
 }
 </script>
 </body>
