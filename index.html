@@ -1160,7 +1160,7 @@ main.content{
               <div style="display:flex;align-items:flex-end">
                 <button type="button" class="btn btn-outline" onclick="msAutoFillFromRegisters()" data-i18n="autoFillFromRegisters">⟳ Auto-fill from Attendance/Leave</button>
               </div>
-              <div><label for="msWorkingDays" data-i18n="workingDays">Working Days</label><input type="number" id="msWorkingDays" min="0" step="1" value="0"></div>
+              <div><label for="msWorkingDays" data-i18n="workingDays" title="Excludes approved leave days / விடுப்பு நாட்கள் தவிர்த்து">Working Days</label><input type="number" id="msWorkingDays" min="0" step="1" value="0" title="Excludes approved leave days / விடுப்பு நாட்கள் தவிர்த்து"></div>
               <div><label for="msPresentDays" data-i18n="presentDays">Present Days</label><input type="number" id="msPresentDays" min="0" step="1" value="0"></div>
               <div><label for="msLeaveDays" data-i18n="leaveDays">Leave Days</label><input type="number" id="msLeaveDays" min="0" step="1" value="0"></div>
               <div><label for="msPermissionHours" data-i18n="permissionHours">Permission Hours</label><input type="number" id="msPermissionHours" min="0" step="0.5" value="0"></div>
@@ -1545,7 +1545,7 @@ function localDateStr(d) {
   return `${y}-${m}-${dd}`;
 }
 
-const API_URL = "https://script.google.com/macros/s/AKfycbx62qaoWVnT1iADz-RyWHSX-UaEtVS6SWQf7FaMcosTD5Eel8nETu6En_-epxH-MjZS-Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwkmIVaNpF1oFM9XVV17T21DO5rCz1pAvE0xwpFpY-zWDbgikMO-KTA43bdoafHoCX-6g/exec";
 
 let SESSION = null;
 
