@@ -1166,7 +1166,7 @@ main.content{
               <div><label for="msPermissionHours" data-i18n="permissionHours">Permission Hours</label><input type="number" id="msPermissionHours" min="0" step="0.5" value="0"></div>
               <div><label for="msLateEntries" data-i18n="lateEntries">Late Entries</label><input type="number" id="msLateEntries" min="0" step="1" value="0"></div>
               <div><label for="msEarlyLeaving" data-i18n="earlyLeavingCount">Early Leaving Count</label><input type="number" id="msEarlyLeaving" min="0" step="1" value="0"></div>
-              <div><label for="msShiftCompliance" data-i18n="shiftCompliancePct">Shift Compliance %</label><input type="number" id="msShiftCompliance" min="0" max="100" step="1" value="100"></div>
+              <div><label for="msShiftCompliance" data-i18n="shiftCompliancePct">Shift Compliance %</label><input type="number" id="msShiftCompliance" min="0" max="100" step="any" value="100"></div>
               <div><label for="msOvertimeHours" data-i18n="overtimeHours">Overtime Hours (optional, info only)</label><input type="number" id="msOvertimeHours" min="0" step="0.5" value="0"></div>
               <div><label for="msDiscipline" data-i18n="disciplineRating">Discipline (0–10)</label><input type="number" id="msDiscipline" min="0" max="10" step="0.5" value="0"></div>
               <div><label for="msPolicyCompliance" data-i18n="policyComplianceRating">Policy Compliance (0–10)</label><input type="number" id="msPolicyCompliance" min="0" max="10" step="0.5" value="0"></div>
@@ -6373,7 +6373,10 @@ async function msAutoFillFromRegisters() {
     document.getElementById('msPermissionHours').value = d.permissionHours;
     document.getElementById('msLateEntries').value = d.lateEntries;
     document.getElementById('msEarlyLeaving').value = d.earlyLeavingCount;
-    toast(T('autoFilledReview'));
+    if (d.shiftCompliancePct !== null && d.shiftCompliancePct !== undefined) document.getElementById('msShiftCompliance').value = d.shiftCompliancePct;
+    var _lg = (d.ledgerUsed && d.ledgerUsed.length) ? ' [Ledger: ' + d.ledgerUsed.join(', ') + ']' : '';
+    var _is = (d.ledgerIssues && d.ledgerIssues.length) ? ' WARNING: ' + d.ledgerIssues.join(' | ') : '';
+    toast(T('autoFilledReview') + _lg + _is);
   } catch (e) { toast(e.message); }
 }
 
