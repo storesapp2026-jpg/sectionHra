@@ -1752,6 +1752,7 @@ const I18N = {
   lateStatus: { en: "Late", ta: "தாமதம்" },
   earlyLeavingStatus: { en: "Early Leaving", ta: "முன்கூட்டி வெளியேறுதல்" },
   verifyStatus: { en: "Verify Status", ta: "சரிபார்ப்பு நிலை" },
+  awaitingOtherVerify: { en: "Awaiting HR / other Manager", ta: "HR / வேறு மேலாளர் சரிபார்க்க வேண்டும்" },
   verifyAttendanceTitle: { en: "Verify Attendance", ta: "வருகையைச் சரிபார்" },
   verifyAttendanceSub: { en: "Check self-marked attendance against the Gate/Biometric register. This is a record-keeping check only - it does not change the Status or affect anyone's KPI score.", ta: "பணியாளர் தானே பதிவு செய்த வருகையை Gate/Biometric பதிவுடன் ஒப்பிட்டுச் சரிபார்க்கவும். இது ஒரு பதிவுத் தணிக்கை மட்டுமே - இது Status-ஐ மாற்றாது, யாருடைய KPI மதிப்பெண்ணையும் பாதிக்காது." },
   refresh: { en: "Refresh", ta: "புதுப்பி" },
@@ -2506,7 +2507,8 @@ const HR1_VIEW_ACTIONS = new Set([
   'getRecognitions','addRecognition','deleteRecognition','getDisciplinaryActions','addDisciplinaryAction','deleteDisciplinaryAction',
   'reviewMemo','decideMemo','getMemoDetail','getManualScores','submitManualScores','getAutoHRAppraisal',
   'getTrainingRecords','addTrainingRecord','updateTrainingRecord','getSpecialWork','assignSpecialWork','decideSpecialWork','cancelSpecialWork',
-  'getHRLiveDashboard','getStaffAppraisalTrend'
+  'getHRLiveDashboard','getStaffAppraisalTrend',
+  'getAttendance','getPendingAttendanceVerification','verifyAttendance'
 ]);
 const HR1_VIEW_PASSTHROUGH = new Set(['login','logout','ping','warm','changePassword','getNotifications','markNotificationRead','markAllNotificationsRead','hr1ListDepartments']);
 let HR1_DEPTS = [];
@@ -4901,9 +4903,10 @@ async function loadPendingAttendanceVerification() {
       <td>${fmtDate(r['Date'])}</td><td>${escapeHtml(r['Staff Name'])}</td>
       <td><span class="badge ${safeStatusClass(r['Status'])}">${escapeHtml(r['Status'])}</span></td>
       <td>${Number(r['Permission Hours']) || 0}</td><td>${escapeHtml(r['Remarks'] || '')}</td>
-      <td>
-        <button class="btn btn-brown btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Verify">${T('verifyBtn')}</button>
-        <button class="btn btn-outline btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Dispute">${T('disputeBtn')}</button>
+      <td>${(String(r['Staff ID']) === String(SESSION.staffId) && !hr1ViewDept())
+        ? `<span class="badge Submitted">${T('awaitingOtherVerify')}</span>`
+        : `<button class="btn btn-brown btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Verify">${T('verifyBtn')}</button>
+        <button class="btn btn-outline btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Dispute">${T('disputeBtn')}</button>`}
       </td>
     </tr>`).join('') || `<tr><td colspan="6" class="empty">${T('noPendingVerification')}</td></tr>`;
 }
