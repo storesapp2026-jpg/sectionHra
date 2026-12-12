@@ -811,7 +811,7 @@ main.content{
       <section class="view" id="view-attendance">
         <h2 class="view-title" data-i18n="attendanceTitle">Attendance</h2>
         <p class="view-sub" data-i18n="attendanceSub">Mark daily attendance</p>
-        <div class="card">
+        <div class="card" id="attMarkCard">
           <div class="form-row">
             <div><label for="attDate" data-i18n="date">Date</label><input type="date" id="attDate"></div>
             <div><label for="attStatus" data-i18n="status">Status</label>
@@ -856,7 +856,7 @@ main.content{
       <section class="view" id="view-leave">
         <h2 class="view-title" data-i18n="leaveTitle">Leave</h2>
         <p class="view-sub" data-i18n="leaveSub">Apply for leave and track status</p>
-        <div class="card">
+        <div class="card" id="leaveApplyCard">
           <div class="form-row">
             <div><label for="lvFrom" data-i18n="from">From</label><input type="date" id="lvFrom"></div>
             <div><label for="lvTo" data-i18n="to">To</label><input type="date" id="lvTo"></div>
@@ -1545,7 +1545,7 @@ function localDateStr(d) {
   return `${y}-${m}-${dd}`;
 }
 
-const API_URL = "https://script.google.com/macros/s/AKfycbx62qaoWVnT1iADz-RyWHSX-UaEtVS6SWQf7FaMcosTD5Eel8nETu6En_-epxH-MjZS-Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwkmIVaNpF1oFM9XVV17T21DO5rCz1pAvE0xwpFpY-zWDbgikMO-KTA43bdoafHoCX-6g/exec";
 
 let SESSION = null;
 
@@ -2818,8 +2818,8 @@ const NAV_ITEMS = [
   { id: 'targetStatus', label: '📈 Target Status', labelTa: '📈 இலக்கு நிலை', roles: ['Manager', 'Staff'] },
   { id: 'approvals', label: '✅ Approvals', labelTa: '✅ ஒப்புதல்கள்', roles: ['Manager'] },
   { id: 'editWorkflow', label: '⚙️ Edit Workflow', labelTa: '⚙️ பணிப்பாய்வு திருத்தம்', roles: ['Manager'] },
-  { id: 'attendance', label: '🗓️ Attendance', labelTa: '🗓️ வருகைப் பதிவு', roles: ['Manager', 'Staff'] },
-  { id: 'leave', label: '🌴 Leave', labelTa: '🌴 விடுப்பு', roles: ['Manager', 'Staff'] },
+  { id: 'attendance', label: '🗓️ Attendance', labelTa: '🗓️ வருகைப் பதிவு', roles: ['Manager', 'Staff', 'HR'] },
+  { id: 'leave', label: '🌴 Leave', labelTa: '🌴 விடுப்பு', roles: ['Manager', 'Staff', 'HR'] },
   { id: 'attEntry', label: '🗂️ Attendance & Discipline Entry', labelTa: '🗂️ வருகை & ஒழுக்க பதிவு', roles: ['Manager'] },
   { id: 'myAttEntries', label: '🗂️ My Attendance Entries', labelTa: '🗂️ எனது வருகை பதிவுகள்', roles: ['Staff'] },
   { id: 'myMemos', label: '📄 My Memos', labelTa: '📄 எனது மெமோக்கள்', roles: ['Staff'] },
@@ -4866,6 +4866,8 @@ function applyAttendanceRoleUI() {
   document.querySelectorAll('.manager-hr-only').forEach(el => {
     el.style.display = canVerify ? '' : 'none';
   });
+  const mk = document.getElementById('attMarkCard');
+  if (mk) mk.style.display = SESSION.role === 'HR' ? 'none' : '';   // HR only verifies; Manager/Staff mark
 }
 
 async function loadAttendanceGapReport() {
@@ -4954,7 +4956,8 @@ async function loadLeave() {
   try { rows = await callApi('getLeaves', p); } catch (e) { toast(e.message); return; }
   if (!SESSION) return;
   rows.sort((a, b) => new Date(b['Applied On']) - new Date(a['Applied On']));
-  const isManager = SESSION.role === 'Manager';
+  const isManager = SESSION.role === 'Manager' || SESSION.role === 'HR';   // HR decides a Manager's leave (backend enforces)
+  const lac = document.getElementById('leaveApplyCard'); if (lac) lac.style.display = SESSION.role === 'HR' ? 'none' : '';
   document.querySelector('#leaveTable tbody').innerHTML = rows.map(r => {
     const actions = (isManager && r['Status'] === 'Pending')
       ? `<button class="btn btn-brown btn-sm" data-action="decideLeaveRequest" data-id="${escapeHtml(r['Leave ID'])}" data-decision="Approved">${T('decision_Approved')}</button>
