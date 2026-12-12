@@ -4802,7 +4802,7 @@ async function loadAttendance() {
   const p = SESSION.role === 'Staff' ? { staffId: SESSION.staffId } : {};
   p.from = localDateStr(new Date()).slice(0, 8) + '01';
   p.includeOpen = true;
-  if (SESSION.role !== 'Staff') loadPendingAttendanceVerification();
+  if (SESSION.role === 'HR') loadPendingAttendanceVerification();
   let rows;
   try { rows = await callApi('getAttendance', p); } catch (e) { toast(e.message); return; }
   rows.sort((a, b) => new Date(b['Date']) - new Date(a['Date']));
@@ -4866,6 +4866,8 @@ function applyAttendanceRoleUI() {
   document.querySelectorAll('.manager-hr-only').forEach(el => {
     el.style.display = canVerify ? '' : 'none';
   });
+  const vc = document.getElementById('verifyAttendanceCard');
+  if (vc) vc.style.display = SESSION.role === 'HR' ? '' : 'none';   // Dec 2026: only HR verifies attendance
   const mk = document.getElementById('attMarkCard');
   if (mk) mk.style.display = SESSION.role === 'HR' ? 'none' : '';   // HR only verifies; Manager/Staff mark
 }
@@ -4891,7 +4893,7 @@ async function loadAttendanceGapReport() {
 }
 
 async function loadPendingAttendanceVerification() {
-  if (!SESSION || (SESSION.role !== 'Manager' && SESSION.role !== 'HR')) return;
+  if (!SESSION || SESSION.role !== 'HR') return;
   const p = {};
   const from = document.getElementById('vaFrom').value;
   const to = document.getElementById('vaTo').value;
