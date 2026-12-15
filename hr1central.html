@@ -455,7 +455,18 @@ function fmtDate(v) {
 }
 
 /* ---------------- API ---------------- */
-async function callApi(action, params, attempt) {
+// AUDIT FIX 6 (Dec 2026): session generation (see index.html). Replies from before a logout are dropped; 'session expired' errors still pass.
+let SESSION_GEN_ = 0;
+function callApi(action, params, attempt) {
+  const gen = SESSION_GEN_;
+  const p = _callApiInner(action, params, attempt);
+  if (action === 'login' || action === 'logout') return p;
+  return p.then(
+    v => (gen === SESSION_GEN_ ? v : new Promise(() => {})),
+    e => ((gen === SESSION_GEN_ || (e && e.sessionExpired)) ? Promise.reject(e) : new Promise(() => {}))
+  );
+}
+async function _callApiInner(action, params, attempt) {
   attempt = attempt || 0;
   params = Object.assign({}, params || {});
   if (action !== 'login' && SESSION && SESSION.token) params.token = SESSION.token;
@@ -468,20 +479,22 @@ async function callApi(action, params, attempt) {
     });
     rawText = await res.text();
   } catch (e) {
-    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return _callApiInner(action, params, attempt + 1); }
     throw new Error('Could not reach the server. Please check your connection and try again.');
   }
   let out;
   try { out = JSON.parse(rawText); }
   catch (e) {
-    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return _callApiInner(action, params, attempt + 1); }
     throw new Error('The server returned an unexpected response. Reload the page; if it continues, check that API_URL matches the current web app deployment.');
   }
   if (!out.ok) {
     if (out.sessionExpired) {
-      if (attempt < 3 && action !== 'login') { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+      if (attempt < 3 && action !== 'login') { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return _callApiInner(action, params, attempt + 1); }
+      try { sessionStorage.setItem('kpi_login_notice', 'Your session expired. Please log in again.'); } catch (e) {}
       logout();
-      throw new Error('Your session expired. Please log in again.');
+      const expErr = new Error('Your session expired. Please log in again.'); expErr.sessionExpired = true;
+      throw expErr;
     }
     const err = new Error(out.error || 'Unknown error');
     err.mustChangePassword = !!out.mustChangePassword;
@@ -533,14 +546,19 @@ async function enterApp() {
 }
 
 function logout() {
+  SESSION_GEN_++;   // every reply still in flight is now ignored
   const tok = SESSION && SESSION.token;
   SESSION = null; DEPTS = []; MASTER = null; CUR_DEPT = ''; UA = []; KS = { wfs: [], val: null }; AUD = []; AP = { tab: 'score', score: [] };
   sessionStorage.removeItem(SESSION_KEY);
   try { sessionStorage.removeItem('kpi_session'); sessionStorage.removeItem('kpi_masters'); sessionStorage.removeItem('kpi_dash'); } catch (e) {}   // same login as the main app - clear it there too
   $('app').hidden = true; $('loginScreen').hidden = false;
   $('loginPassword').value = '';
-  if (tok) { fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', params: { token: tok } }) }).catch(() => {}); }
+  // AUDIT FIX 6: reload discards every table, form, modal and variable of the previous user; the server logout gets up to 1.5 s to finish first.
+  let done = false; const reload = () => { if (!done) { done = true; location.reload(); } };
+  setTimeout(reload, 1500);
+  if (tok) { fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', params: { token: tok } }) }).then(reload, reload); } else { reload(); }
 }
+try { const _n = sessionStorage.getItem('kpi_login_notice'); if (_n) { sessionStorage.removeItem('kpi_login_notice'); const _e = $('loginError'); if (_e) _e.textContent = _n; } } catch (e) {}
 
 /* ---------------- navigation ---------------- */
 function showPage(name) {
