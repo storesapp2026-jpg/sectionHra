@@ -2589,7 +2589,19 @@ function _writeSignature(action, params) {
   Object.keys(params).forEach(k => { if (k !== 'token' && k !== 'reqId') c[k] = params[k]; });
   return action + '|' + _stableJson(c);
 }
+// AUDIT FIX 6 (Dec 2026): session generation. logout() advances it; a reply that belongs to an older generation is dropped (never resolves),
+// so a slow request started before logout can never repaint the screen for the next user. login/logout calls and 'session expired' errors pass through.
+let SESSION_GEN_ = 0;
 function callApi(action, params, _retried, _transportRetry) {
+  const gen = SESSION_GEN_;
+  const p = _callApiInner(action, params, _retried, _transportRetry);
+  if (action === 'login' || action === 'logout') return p;
+  return p.then(
+    v => (gen === SESSION_GEN_ ? v : new Promise(() => {})),
+    e => ((gen === SESSION_GEN_ || (e && e.sessionExpired)) ? Promise.reject(e) : new Promise(() => {}))
+  );
+}
+function _callApiInner(action, params, _retried, _transportRetry) {
   params = params || {};
   const isWrite = !/^get/.test(action) && action !== 'login' && action !== 'ping' && action !== 'warm';
   if (!isWrite && action !== 'login' && action !== 'ping' && action !== 'warm' && !_retried && !_transportRetry) {
@@ -2691,8 +2703,10 @@ async function _callApiCore(action, params, _retried, _transportRetry) {
         await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
         return _callApiCore(action, params, attempt + 1);
       }
+      try { sessionStorage.setItem('kpi_login_notice', 'Your session expired. Please log in again.'); } catch (e) {}
       logout();
-      throw new Error('Your session expired. Please log in again.');
+      const expErr = new Error('Your session expired. Please log in again.'); expErr.sessionExpired = true;
+      throw expErr;
     }
     if (out.mustChangePassword && _reqStart < _lastPwChangeTs) {
       return _callApiCore(action, params, _retried, _transportRetry);
@@ -2796,6 +2810,7 @@ async function submitChangePassword() {
 
 
 function logout() {
+  SESSION_GEN_++;   // every reply still in flight is now ignored
   const oldToken = SESSION && SESSION.token;
   if (notifPollTimer) { clearInterval(notifPollTimer); notifPollTimer = null; }
   document.getElementById('notifBellWrap').style.display = 'none';
@@ -2806,10 +2821,16 @@ function logout() {
   sessionStorage.removeItem('kpi_session'); try { sessionStorage.removeItem('kpi_hr1_session'); sessionStorage.removeItem(HR1_VIEW_KEY); } catch (e) {}
   sessionStorage.removeItem('kpi_masters');
   sessionStorage.removeItem('kpi_dash');
-  if (oldToken) { try { callApi('logout', { token: oldToken }); } catch (e) {} }
   document.getElementById('app').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
+  // AUDIT FIX 6: nothing the previous user saw may stay in the page. Reloading discards every table, form, modal and JS variable at once.
+  // The server logout is given up to 1.5 s to finish first so the session is really destroyed before the page goes.
+  let done = false; const reload = () => { if (!done) { done = true; location.reload(); } };
+  setTimeout(reload, 1500);
+  if (oldToken) { try { callApi('logout', { token: oldToken }).then(reload, reload); } catch (e) { reload(); } } else { reload(); }
 }
+// message left by a forced logout (expired session) is shown once on the login screen after the reload
+try { const _n = sessionStorage.getItem('kpi_login_notice'); if (_n) { sessionStorage.removeItem('kpi_login_notice'); const _e = document.getElementById('loginError'); if (_e) _e.textContent = _n; } } catch (e) {}
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: '📊 Dashboard', labelTa: '📊 டாஷ்போர்டு', roles: ['Manager', 'Staff'] },
@@ -5761,7 +5782,7 @@ async function runFullAppraisal() {
     <tr>
       <td>${escapeHtml(a.staffName)}</td>
       <td colspan="15" style="color:#8a6d1d;background:#fff8e1;">⏳ ${a.hrRatingPending ? '<strong>HR rating pending / HR rating நிலுவையில்</strong> - Discipline, Policy, Behaviour not entered (Manual Scores tab).' : ''}${a.hrRatingPending && a.attendanceVerified === false ? ' ' : ''}${a.attendanceVerified === false ? '<strong>' + T('hrPendingTitle') + '</strong> ' + (a.attendanceRecordDays ? a.attendancePendingDays + ' / ' + a.attendanceRecordDays + ' ' + T('hrPendingDays') : T('hrPendingNoRecords')) : ''}</td>
-      <td title="Exact responsibility-wise Stores KPI %">${fnum(a.storesKpiPct)}</td>
+      <td title="Exact responsibility-wise Stores KPI %">${a.storesPending ? 'Pending' : fnum(a.storesKpiPct)}</td>
       <td colspan="14" style="color:#8a6d1d;background:#fff8e1;">⏳ Pending</td>
     </tr>` : `
     <tr>
@@ -5777,7 +5798,7 @@ async function runFullAppraisal() {
       <td>${a.bonusMarks ? '+' + a.bonusMarks : '-'}</td>
       <td>${a.memoDeduction ? '-' + a.memoDeduction : '-'}${a.repeatEscalation ? ` <span class="tag" title="Repeat-memo escalation included">(incl. -${a.repeatEscalation} repeat)</span>` : ''}</td>
       <td>${fnum(a.hrFinalScore)}</td>
-      <td title="Exact responsibility-wise Stores KPI %">${fnum(a.storesKpiPct)}</td>
+      <td title="Exact responsibility-wise Stores KPI %">${a.storesPending ? 'Pending' : fnum(a.storesKpiPct)}</td>
       <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.ownPossible)}</td>
       <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.ownEarned)}</td>
       <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.teamPossible)}</td>
@@ -5821,7 +5842,7 @@ function exportFullAppraisal() {
     'Behav.(10)': a.criteria.behaviour, 'Train(10)': a.criteria.training, 'Remarks(5)': a.criteria.hrRemarks,
     'Training Applicable': a.trainingApplicable ? 'Yes' : 'No', 'Training Normalized': a.trainingNormalizationApplied ? 'Yes (90 to 100)' : 'No',
     'HR(100)': a.hrPending ? 'Pending' : a.hrScore, Bonus: a.bonusMarks, Memo: a.memoDeduction, 'Repeat Escalation': a.repeatEscalation,
-    'HR Final': a.hrPending ? 'Pending' : a.hrFinalScore, 'Overtime Hrs': a.overtimeHours, 'Stores KPI %': a.storesKpiPct,
+    'HR Final': a.hrPending ? 'Pending' : a.hrFinalScore, 'Overtime Hrs': a.overtimeHours, 'Stores KPI %': a.storesPending ? 'Pending' : a.storesKpiPct,
     'Own Possible': a.storesKpiBreakdown && a.storesKpiBreakdown.ownPossible, 'Own Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.ownEarned,
     'Team Possible': a.storesKpiBreakdown && a.storesKpiBreakdown.teamPossible, 'Team Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.teamEarned,
     'Cover Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.coverEarned, 'Total Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.totalEarned,
