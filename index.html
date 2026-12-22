@@ -1587,6 +1587,14 @@ const I18N = {
   skTeamApproved: { en: "Team Approved (all staff)", ta: "Team ஒப்புதல் (அனைவரும்)" },
   skMyContribution: { en: "My Contribution", ta: "என் பங்களிப்பு" },
   skTeamSize: { en: "Staff in Team split", ta: "Team பிரிப்பில் உள்ளவர்கள்" },
+  skCoverExtraTitle: { en: "Cover Work Extra Marks", ta: "Cover வேலை கூடுதல் மதிப்பெண்" },
+  skRegularKpi: { en: "Regular KPI Score (Own + Team)", ta: "வழக்கமான KPI மதிப்பெண் (Own + Team)" },
+  skCoverExtraNote: { en: "Cover Work Extra Marks are shown separately. They are NOT added to the Regular KPI Score or the Final Appraisal Score.", ta: "Cover வேலை கூடுதல் மதிப்பெண் தனியாகக் காட்டப்படும்; வழக்கமான KPI மதிப்பெண் அல்லது இறுதி Appraisal மதிப்பெண்ணுடன் சேர்க்கப்படாது." },
+  skTmPeopleCnt: { en: "Participants (distinct)", ta: "பங்கேற்றவர்கள் (தனித்தனி)" },
+  skTmTotal: { en: "Team work marks", ta: "Team வேலை மதிப்பெண்" },
+  skTmPeople: { en: "participants", ta: "பங்கேற்றவர்கள்" },
+  skTmShare: { en: "your share", ta: "உங்கள் பங்கு" },
+  skTmNone: { en: "Did not participate - no marks for this Team work", ta: "பங்கேற்கவில்லை - இந்த Team வேலைக்கு மதிப்பெண் இல்லை" },
   skCoverWf: { en: "Cover Workflows Completed", ta: "முடித்த Cover Workflow-கள்" },
   skOrigResp: { en: "Original Responsible", ta: "அசல் பொறுப்பாளர்" },
   skActualCover: { en: "Actual Cover Staff", ta: "Cover செய்தவர்" },
@@ -3601,17 +3609,17 @@ function renderStaffKpi(d) {
   const team = `<div class="sk-card team"><h4>👥 ${T('skCardTeam')}</h4>
     <div class="sk-big">${skN(c.team.earned)}<small> / ${skN(c.team.possible)}</small></div>
     <div class="sk-sub">${skP(c.team.pct)} ${badge(c.team.rating)}</div>
-    ${ln(T('skTeamTarget'), skN(c.team.target))}${ln(T('skTeamApproved'), skN(c.team.approvedTotal))}${ln(T('skMyContribution'), skN(c.team.myQty))}${ln(T('skTeamSize'), skN(c.team.teamSize, 0))}</div>`;
+    ${ln(T('skTeamTarget'), skN(c.team.target))}${ln(T('skTeamApproved'), skN(c.team.approvedTotal))}${ln(T('skMyContribution'), skN(c.team.myQty))}${c.team.teamMarksTotal !== undefined ? ln(T('skTmTotal'), skN(c.team.teamMarksTotal)) + ln(T('skTmPeopleCnt'), skN(c.team.participantCount, 0)) : ln(T('skTeamSize'), skN(c.team.teamSize, 0))}</div>`;
   const hasCover = c.cover.entries > 0;
-  const cover = `<div class="sk-card cover"><h4>🤝 ${T('skCardCover')}</h4>
+  const cover = `<div class="sk-card cover"><h4>🤝 ${c.total.coverExtraSeparate ? T('skCoverExtraTitle') : T('skCardCover')}</h4>
     <div class="sk-big">${skN(c.cover.earned)}<small> ${T('skEarnedMarks')}</small></div>
     <div class="sk-sub">${hasCover ? skP(c.cover.pct) : e(T('skNoCover'))}</div>
     ${hasCover ? ln(T('skCoverWf'), skN(c.cover.workflows, 0)) + ln(T('skOrigResp'), e(c.cover.owners.join(', ') || '-')) + ln(T('skActualCover'), e(c.cover.actualStaff)) + ln(T('skApproved'), skN(c.cover.approvedQty)) + ln(T('skCoverPct'), skP(c.cover.pct)) : ''}</div>`;
   const total = `<div class="sk-card total"><h4>🏆 ${T('skCardTotal')}</h4>
     <div class="sk-big">${skN(c.total.earned)}<small> / ${skN(c.total.max)}</small></div>
     <div class="sk-sub">${skP(c.total.pct)} ${badge(c.total.rating)}</div>
-    ${ln(T('skOwnEarned'), skN(c.total.own))}${ln(T('skTeamEarned'), skN(c.total.team))}${ln(T('skCoverEarned'), skN(c.total.cover))}${ln(T('skTotalEarned'), skN(c.total.earned))}${ln(T('skMaxMarks'), skN(c.total.max))}
-    <div class="sk-note">${T('skCoverNote')}</div></div>`;
+    ${c.total.coverExtraSeparate ? ln(T('skOwnEarned'), skN(c.total.own)) + ln(T('skTeamEarned'), skN(c.total.team)) + ln(T('skRegularKpi'), skN(c.total.earned)) + ln(T('skCoverExtraTitle'), skN(c.total.cover)) : ln(T('skOwnEarned'), skN(c.total.own)) + ln(T('skTeamEarned'), skN(c.total.team)) + ln(T('skCoverEarned'), skN(c.total.cover)) + ln(T('skTotalEarned'), skN(c.total.earned))}${ln(T('skMaxMarks'), skN(c.total.max))}
+    <div class="sk-note">${c.total.coverExtraSeparate ? T('skCoverExtraNote') : T('skCoverNote')}</div></div>`;
   document.getElementById('skCards').innerHTML = own + team + cover + total;
   skRenderTable(d);
   skDrawCharts(d);
@@ -3624,7 +3632,13 @@ function skRenderTable(d) {
   let html = '', n = 0;
   (d.rows || []).forEach(r => {
     n++;
-    const name = e(r.workflowName) + (r.other ? ' †' : '') + (multi && r.month ? `<small>${e(r.month)}</small>` : '');
+    let name = e(r.workflowName) + (r.other ? ' †' : '') + (multi && r.month ? `<small>${e(r.month)}</small>` : '');
+    // TM4: Team Work breakdown (additive; only present from the participant-split start month)
+    if (r.type === 'TEAM' && r.participantNames) {
+      name += r.participated
+        ? `<small>${T('skTmTotal')} ${skN(r.teamMarks)} · ${skN(r.participantCount, 0)} ${T('skTmPeople')}: ${e(r.participantNames.join(', '))} · ${T('skTmShare')} ${skN(r.share)}</small>`
+        : `<small>${e(T('skTmNone'))} (${T('skTmTotal')} ${skN(r.teamMarks)} · ${skN(r.participantCount, 0)} ${T('skTmPeople')}: ${e(r.participantNames.join(', '))})</small>`;
+    }
     html += `<tr class="${r.adjustment ? 'sk-adj' : ''}"><td>${n}</td><td>${e(r.workflowId || '')}</td><td>${name}</td><td><span class="sk-type ${e(r.type)}">${e(r.type)}</span></td>`
       + `<td>${e(r.responsible || '')}</td><td>${e(r.actual || '')}</td><td class="n">${r.adjustment ? '' : skN(r.target)}</td><td class="n">${r.adjustment ? '' : skN(r.approvedQty)}</td><td class="n">${skN(r.earned)}</td></tr>`;
   });
