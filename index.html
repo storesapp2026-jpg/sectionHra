@@ -2075,6 +2075,13 @@ const I18N = {
   colRespPerson: { en: "Responsibility Person", ta: "பொறுப்பாளர்" },
   colFixedTarget: { en: "Fixed Monthly Target", ta: "நிர்ணய Target" },
   colRespWeightage: { en: "Responsibility Weightage", ta: "பொறுப்பு Weightage" },
+  colPrimaryResp: { en: "Primary Responsibility", ta: "முதன்மைப் பொறுப்பு" },
+  colBackupResp: { en: "Backup Responsibility", ta: "மாற்றுப் பொறுப்பு" },
+  colRespMax: { en: "Responsibility Max Marks", ta: "பொறுப்பு அதிகபட்ச மதிப்பெண்" },
+  colRespEarned: { en: "Earned Marks", ta: "பெற்ற மதிப்பெண்" },
+  colRespAch: { en: "Responsibility Achievement %", ta: "பொறுப்பு சாதனை %" },
+  colRespType: { en: "Responsibility", ta: "பொறுப்பு" },
+  colStaffTarget: { en: "Staff Target", ta: "Staff Target" },
   colActualPerformers: { en: "Actual Performer(s)", ta: "உண்மையில் செய்தவர்(கள்)" },
   colRemainingTarget: { en: "Remaining Target", ta: "மீதம் Target" },
   colNonParticipation: { en: "Participation Status", ta: "பங்கேற்பு நிலை" },
@@ -3942,7 +3949,7 @@ function renderChecklistRows() {
       </label>
       <div style="font-size:11.5px;color:var(--coffee-500);margin:2px 0 8px 26px;line-height:1.65;">
         <div>Actual Performing / Logged-in Staff: <strong style="color:var(--coffee-700);">${escapeHtml(SESSION.staffName)}</strong> (${escapeHtml(SESSION.staffId)})</div>
-        ${(!isTeam && wfResponsibleIds(w).length) ? `<div>Responsibility Allocation: <strong style="color:var(--coffee-700);">${wfResponsibleIds(w).map((id, idx) => { const ids = wfResponsibleIds(w); const st = (MASTERS.staff || []).find(x => String(x['Staff ID']) === id); const nm = st ? st['Staff Name'] : id; const weight = Math.round((100 / ids.length) * 100) / 100; return (ids.length === 1 ? 'Primary: ' : (idx === 0 ? 'Primary: ' : 'Backup: ')) + escapeHtml(nm) + ' (Target 100%, Weightage ' + weight + '%)'; }).join(' &nbsp;|&nbsp; ')}</strong></div>` : ''}
+        ${(!isTeam && wfResponsibleIds(w).length) ? `<div>Responsibility Allocation: <strong style="color:var(--coffee-700);">${wfResponsibleIds(w).map((id, idx) => { const ids = wfResponsibleIds(w); const st = (MASTERS.staff || []).find(x => String(x['Staff ID']) === id); const nm = st ? st['Staff Name'] : id; const weight = Math.round((100 / ids.length) * 100) / 100; return (ids.length === 1 ? 'Primary: ' : (idx === 0 ? 'Primary: ' : 'Backup: ')) + escapeHtml(nm) + ' (Target ' + weight + '%, Weightage ' + weight + '%)'; }).join(' &nbsp;|&nbsp; ')}</strong></div>` : ''}
         <div>Entry Type: <strong style="color:var(--coffee-700);">${isStaffCover ? 'Cover Entry — Manager approval required' : (wfResponsibleIds(w).indexOf(String(SESSION.staffId)) !== -1 ? 'Normal Responsibility Entry' : (wfResponsibleIds(w).length ? (isManager ? 'Manager Entry' : 'Normal Entry') : 'Normal Entry'))}</strong></div>
         <div>Unit: <strong style="color:var(--coffee-700);">${escapeHtml(w['Unit'])}</strong></div>
         <div>Monthly Target: <strong style="color:var(--coffee-700);">${target.value}</strong> ${target.source === 'monthly' ? '(this month\'s target)' : '(default target — no monthly target set)'}</div>
@@ -6898,7 +6905,7 @@ const REPORT_DEFS = {
     summaryFields: [['totalStaff', 'colTotalStaff', 'num'], ['totalAssignedWorkflows', 'colTotalAssignedWf', 'num'], ['totalApprovedWork', 'colTotalApprovedWork', 'num'], ['totalPendingApprovals', 'colTotalPending', 'num'], ['totalCompletedQty', 'colTotalCompleted', 'num'], ['avgStoresKpi', 'colAvgStores', 'num'], ['avgHrScore', 'colAvgHr', 'num'], ['avgFinalScore', 'colAvgFinal', 'num'], ['topPerformer', 'colTopPerformer', 'text'], ['ratingDistribution', 'colRatingDist', 'text']],
     columns: [
       { key: 'rank', labelKey: 'colRank' }, { key: 'staffId', labelKey: 'colStaffId' }, { key: 'staffName', labelKey: 'staff' }, { key: 'designation', labelKey: 'colDesignation' },
-      { key: 'assignedResponsibilities', labelKey: 'colAssignedResp', fmt: 'num' }, { key: 'actualCompleted', labelKey: 'colActualCompleted', fmt: 'num' },
+      { key: 'assignedResponsibilities', labelKey: 'colAssignedResp', fmt: 'num' }, { key: 'primaryWorkflows', labelKey: 'colPrimaryResp' }, { key: 'backupWorkflows', labelKey: 'colBackupResp' }, { key: 'actualCompleted', labelKey: 'colActualCompleted', fmt: 'num' },
       { key: 'approvedQty', labelKey: 'colApprovedActual', fmt: 'num' }, { key: 'workForOthers', labelKey: 'colWorkForOthers', fmt: 'num' },
       { key: 'achievementPct', labelKey: 'colAchievementPct', fmt: 'pct' }, { key: 'earnedKpi', labelKey: 'colEarnedKpi', fmt: 'num' },
       { key: 'storesKpiPct', labelKey: 'colStoresOwnIdx', fmt: 'pct' }, { key: 'hrScore', labelKey: 'colHrScore', fmt: 'num' },
@@ -6960,7 +6967,7 @@ const REPORT_DEFS = {
       { key: 'activityPct', labelKey: 'colActivityPct', fmt: 'pct' },
       { key: 'totalWorkflows', labelKey: 'colTotalWorkflows', fmt: 'num' },
       { key: 'participatedWorkflows', labelKey: 'colPartWorkflows', fmt: 'num' },
-      { key: 'workflowPct', labelKey: 'colWorkflowPct', fmt: 'pct' },
+      { key: 'workflowPct', labelKey: 'colWorkflowPct', fmt: 'pct' }, { key: 'respMax', labelKey: 'colRespMax', fmt: 'num' }, { key: 'respEarned', labelKey: 'colRespEarned', fmt: 'num' }, { key: 'respAchievementPct', labelKey: 'colRespAch', fmt: 'pct' },
       { key: 'actualCount', labelKey: 'colActualCount', fmt: 'num' },
       { key: 'pendingCount', labelKey: 'colPendingCount', fmt: 'num' },
       { key: 'rejectedCount', labelKey: 'colRejectedCount', fmt: 'num' }
@@ -7050,6 +7057,7 @@ const REPORT_DEFS = {
     columns: [
       { key: 'month', labelKey: 'colMonth' }, { key: 'activityName', labelKey: 'activity' }, { key: 'workflowName', labelKey: 'workflow' },
       { key: 'monthlyTarget', labelKey: 'colMonthlyTarget', fmt: 'num' }, { key: 'staffName', labelKey: 'staff' },
+      { key: 'respType', labelKey: 'colRespType' }, { key: 'staffTarget', labelKey: 'colStaffTarget', fmt: 'num' },
       { key: 'staffQty', labelKey: 'colStaffQty', fmt: 'num' }, { key: 'pctOfTarget', labelKey: 'colPctOfTarget', fmt: 'pct' },
       { key: 'shareOfWorkflow', labelKey: 'colShareOfWorkflow', fmt: 'pct' }, { key: 'workflowActual', labelKey: 'colWorkflowActual', fmt: 'num' }
     ]
@@ -7303,12 +7311,19 @@ async function fetchStaffContribution(params) {
       .filter(x => !params.staffId || x.id === params.staffId)
       .sort((a, b) => b.qty - a.qty);
     const tot = Object.keys(agg[key]).reduce((t, id) => t + agg[key][id].qty, 0);
+    const wf = (MASTERS.workflows || []).find(w => w['Workflow Name'] === info.workflowName && w['Activity Name'] === info.activityName);
+    const resp = wf && !wfIsTeam(wf) ? wfResponsibleIds(wf) : [];
     staffs.forEach(x => {
+      // 50:50 share: two responsible persons -> half the Target each. Others (cover) have no own Target.
+      const pos = resp.indexOf(String(x.id));
+      const respType = wf && wfIsTeam(wf) ? 'Team' : !resp.length ? '-' : pos === 0 ? 'Primary' : pos > 0 ? 'Backup' : 'Cover';
+      const staffTarget = respType === 'Cover' ? '' : pos >= 0 ? Math.round(info.monthlyTarget / resp.length * 100) / 100 : info.monthlyTarget;
       out.push({
+        respType, staffTarget,
         month: info.month, activityName: info.activityName, workflowName: info.workflowName,
         monthlyTarget: info.monthlyTarget, staffName: x.name,
         staffQty: Math.round(x.qty * 100) / 100,
-        pctOfTarget: info.monthlyTarget > 0 ? Math.round(x.qty / info.monthlyTarget * 10000) / 100 : '',
+        pctOfTarget: staffTarget > 0 ? Math.round(x.qty / staffTarget * 10000) / 100 : '',
         shareOfWorkflow: tot > 0 ? Math.round(x.qty / tot * 10000) / 100 : '',
         workflowActual: info.approvedActual
       });
