@@ -769,7 +769,7 @@ main.content{
           </div>
           <div class="form-row">
             <div><label for="addWfResp1">Primary Responsible Staff (Individual workflow only)</label><select id="addWfResp1"></select></div>
-            <div><label for="addWfResp2">Backup Responsible Staff (optional; 100% Target, shared Weightage)</label><select id="addWfResp2"></select></div>
+            <div><label for="addWfResp2">Backup Responsible Staff (optional; Target 50:50, Weightage 50:50)</label><select id="addWfResp2"></select></div>
           </div>
           <label style="display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-weight:600;"><input type="checkbox" id="addWfTeam"> Team workflow (Co-Staff basis) <span style="font-weight:400;color:var(--coffee-500);font-size:12px;">— tick if several staff do this job together; the Working Register will then show the Co-Staff checklist and the Weightage / Score is shared equally among them</span></label>
           <label style="display:block;margin:8px 0 4px;">Applicable Section(s) * <span style="font-weight:400;color:var(--coffee-500);font-size:12px;">— only staff of the ticked Section(s) will see this workflow in the Working Register</span></label>
@@ -800,8 +800,8 @@ main.content{
               <select id="editWfTeam"><option value="No">No - Individual</option><option value="Yes">Yes - Team / Co-Staff</option></select>
               <div id="editWfTeamNote" style="font-size:12px;color:var(--coffee-500);margin-top:4px;"></div></div>
             <div><label for="editWfResp1">Primary Responsible Staff (Individual workflow only)</label><select id="editWfResp1"></select></div>
-            <div><label for="editWfResp2">Backup Responsible Staff (optional; 100% Target, shared Weightage)</label><select id="editWfResp2"></select>
-              <div style="font-size:12px;color:var(--coffee-500);margin-top:4px;">Only the chosen person(s) can log this workflow. With 2 persons, each has a full 100% Target and the workflow Weightage is shared equally (50% each). Leave both blank = anyone.</div></div>
+            <div><label for="editWfResp2">Backup Responsible Staff (optional; Target 50:50, Weightage 50:50)</label><select id="editWfResp2"></select>
+              <div style="font-size:12px;color:var(--coffee-500);margin-top:4px;">Only the chosen person(s) can log this workflow. With 2 persons, the Target and the workflow Weightage are both split 50:50. Leave both blank = anyone.</div></div>
           </div>
           <button class="btn btn-brown" onclick="saveWorkflowEdit()" data-i18n="saveChanges">Save Changes</button>
           <button class="btn btn-outline" onclick="closeWorkflowEdit()" data-i18n="cancelBtn">Cancel</button>
