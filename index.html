@@ -1318,7 +1318,7 @@ main.content{
           </div>
           <div class="card hr-edit-only" id="autoHrOverrideCard" style="display:none;margin-top:14px">
             <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="autoHrOvTitle">Manager Override</h3>
-            <p class="view-sub" data-i18n="autoHrOvSub">HR only. Needs a reason and a second HR user's approval. Your own score cannot be overridden.</p>
+            <p class="view-sub" data-i18n="autoHrOvSub">HR requests with a reason; the Section Manager or HR1 approves or rejects. Nobody can decide an override of their own score.</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
               <div><label for="autoOvStaff" data-i18n="employee">Employee</label><input id="autoOvStaff" type="text" readonly></div>
               <div><label for="autoOvAuto" data-i18n="autoHrOvAuto">Automatic HR Score</label><input id="autoOvAuto" type="text" readonly></div>
@@ -2348,7 +2348,7 @@ const I18N = {
   autoHrSApproved: { en: "Approved", ta: "அங்கீகரிக்கப்பட்டது" },
   autoHrSLocked: { en: "Locked", ta: "பூட்டப்பட்டது" },
   autoHrOvTitle: { en: "Manager Override", ta: "Manager Override (மாற்றம்)" },
-  autoHrOvSub: { en: "HR only. Needs a reason and a second HR user's approval. Your own score cannot be overridden.", ta: "HR மட்டும். காரணம் மற்றும் இரண்டாவது HR பயனரின் ஒப்புதல் தேவை. உங்கள் சொந்த மதிப்பெண்ணை மாற்ற முடியாது." },
+  autoHrOvSub: { en: "HR requests with a reason; the Section Manager or HR1 approves or rejects. Nobody can decide an override of their own score.", ta: "HR காரணத்துடன் கோரிக்கை அனுப்புவார்; Section Manager அல்லது HR1 ஒப்புதல் அல்லது நிராகரிப்பு செய்வார். சொந்த மதிப்பெண் override-ஐ யாரும் முடிவு செய்ய முடியாது." },
   autoHrOvAuto: { en: "Automatic HR Score", ta: "தானியங்கி HR மதிப்பெண்" },
   autoHrOvRevised: { en: "Revised HR Score", ta: "திருத்திய HR மதிப்பெண்" },
   autoHrOvReason: { en: "Override Reason (required)", ta: "Override காரணம் (கட்டாயம்)" },
@@ -5732,7 +5732,7 @@ async function loadAutoOverrideHistory() {
     <td>${escapeHtml(r.staffName)} (${escapeHtml(r.staffId)})</td><td>${escapeHtml(r.autoScore)}</td><td>${escapeHtml(r.previousScore)}</td><td>${escapeHtml(r.newScore)}</td>
     <td>${escapeHtml(r.reason)}</td><td>${escapeHtml(r.enteredBy)}</td>
     <td>${escapeHtml(r.status)}${r.superseded ? ' (' + escapeHtml(T('autoHrOvSuperseded')) + ')' : ''}</td><td>${escapeHtml(r.decidedBy || '')}</td>
-    <td>${(SESSION && SESSION.role === 'HR' && r.status === 'Pending Approval') ? `<button class="btn btn-outline btn-sm" data-ov="${escapeHtml(r.overrideId)}" data-dec="Approved">${escapeHtml(T('autoHrOvApprove'))}</button> <button class="btn btn-outline btn-sm" data-ov="${escapeHtml(r.overrideId)}" data-dec="Rejected">${escapeHtml(T('autoHrOvReject'))}</button>` : ''}</td>
+    <td>${(SESSION && r.status === 'Pending Approval' && r.staffId !== SESSION.staffId && ((SESSION.role === 'Manager' && r.enteredBy !== SESSION.userId) || (SESSION.role === 'HR' && SESSION.isHR1))) ? `<button class="btn btn-outline btn-sm" data-ov="${escapeHtml(r.overrideId)}" data-dec="Approved">${escapeHtml(T('autoHrOvApprove'))}</button> <button class="btn btn-outline btn-sm" data-ov="${escapeHtml(r.overrideId)}" data-dec="Rejected">${escapeHtml(T('autoHrOvReject'))}</button>` : ''}</td>
   </tr>`).join('') || '<tr><td colspan="9" class="empty">-</td></tr>';
   tbody.querySelectorAll('button[data-ov]').forEach(b => { b.onclick = () => decideAutoOverride(b.dataset.ov, b.dataset.dec); });
 }
